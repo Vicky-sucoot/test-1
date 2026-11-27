@@ -1,7 +1,7 @@
 {
   "format": "fin-quiz-catalog/v1",
   "appName": "金融證照刷題站",
-  "dataVersion": "2026.11.27-1",
+  "dataVersion": "2026.11.27-2",
   "checkedDate": "2026-11-27",
   "subjects": [
     {
@@ -13,12 +13,31 @@
         {
           "id": "market",
           "name": "金融市場常識",
-          "chapters": ["金融體系", "證券期貨市場", "銀行實務", "信託實務", "貨幣市場實務", "保險實務", "金融科技", "普惠金融", "金融詐騙", "ESG"]
+          "chapters": [
+            "金融體系",
+            "證券期貨市場",
+            "銀行實務",
+            "信託實務",
+            "貨幣市場實務",
+            "保險實務",
+            "金融科技",
+            "普惠金融",
+            "金融詐騙",
+            "ESG"
+          ]
         },
         {
           "id": "ethics",
           "name": "職業道德",
-          "chapters": ["業務推廣與招攬", "受託執行業務", "告知義務與通知", "誠實信用原則", "有關利益衝突", "保密原則", "遵守法律規範與自律"]
+          "chapters": [
+            "業務推廣與招攬",
+            "受託執行業務",
+            "告知義務與通知",
+            "誠實信用原則",
+            "有關利益衝突",
+            "保密原則",
+            "遵守法律規範與自律"
+          ]
         }
       ],
       "exam": {
@@ -31,10 +50,16 @@
             "minutes": 60,
             "fullScore": 100,
             "pointsPer": 1,
-            "composition": { "market": 50, "ethics": 50 }
+            "composition": {
+              "market": 50,
+              "ethics": 50
+            }
           }
         ],
-        "pass": { "type": "single", "min": 70 },
+        "pass": {
+          "type": "single",
+          "min": 70
+        },
         "ruleText": [
           "測驗僅考乙科不分節：100題、4選1單選選擇題，測驗時間60分鐘。",
           "測驗內容：金融市場常識50%、金融市場從業人員職業道德50%。",
@@ -65,9 +90,18 @@
       ],
       "officialStatus": "公開站未內建官方題庫：證基會題庫專區於查核期間無法連線，未能核對其公開重製與使用條件；請由官方連結下載後，於「題庫」頁匯入自己有權使用的題庫。",
       "officialLinks": [
-        { "title": "證基會「金融市場常識與職業道德」題庫下載區", "url": "https://webline.sfi.org.tw/T/ethics/download.asp" },
-        { "title": "台灣金融研訓院證照公告", "url": "https://www.tabf.org.tw/License.aspx" },
-        { "title": "台灣金融研訓院歷屆試題（金融市場常識與職業道德連結至證基會題庫）", "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx" }
+        {
+          "title": "證基會「金融市場常識與職業道德」題庫下載區",
+          "url": "https://webline.sfi.org.tw/T/ethics/download.asp"
+        },
+        {
+          "title": "台灣金融研訓院證照公告",
+          "url": "https://www.tabf.org.tw/License.aspx"
+        },
+        {
+          "title": "台灣金融研訓院歷屆試題（金融市場常識與職業道德連結至證基會題庫）",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx"
+        }
       ]
     },
     {
@@ -79,21 +113,54 @@
         {
           "id": "law",
           "name": "信託法規",
-          "chapters": ["信託法", "信託業法", "信託業法施行細則", "信託相關稅制", "相關行政規章與函令"]
+          "chapters": [
+            "信託法",
+            "信託業法",
+            "信託業法施行細則",
+            "信託相關稅制",
+            "相關行政規章與函令"
+          ]
         },
         {
           "id": "practice",
           "name": "信託實務",
-          "chapters": ["金錢信託", "不動產信託", "有價證券信託", "金融資產證券化", "保管銀行業務", "其他相關信託實務"]
+          "chapters": [
+            "金錢信託",
+            "不動產信託",
+            "有價證券信託",
+            "金融資產證券化",
+            "保管銀行業務",
+            "其他相關信託實務"
+          ]
         }
       ],
       "exam": {
         "title": "信託業業務人員信託業務專業測驗（一般測驗）",
         "sections": [
-          { "id": "law", "name": "第一節 信託法規", "part": "law", "count": 50, "minutes": 60, "fullScore": 100, "pointsPer": 2 },
-          { "id": "practice", "name": "第二節 信託實務", "part": "practice", "count": 80, "minutes": 90, "fullScore": 100, "pointsPer": 1.25 }
+          {
+            "id": "law",
+            "name": "第一節 信託法規",
+            "part": "law",
+            "count": 50,
+            "minutes": 60,
+            "fullScore": 100,
+            "pointsPer": 2
+          },
+          {
+            "id": "practice",
+            "name": "第二節 信託實務",
+            "part": "practice",
+            "count": 80,
+            "minutes": 90,
+            "fullScore": 100,
+            "pointsPer": 1.25
+          }
         ],
-        "pass": { "type": "total", "total": 140, "eachMin": 60 },
+        "pass": {
+          "type": "total",
+          "total": 140,
+          "eachMin": 60
+        },
         "ruleText": [
           "第一節 信託法規：50題、4選1單選選擇題，測驗時間60分鐘。",
           "第二節 信託實務：80題、4選1單選選擇題，測驗時間90分鐘。",
@@ -107,14 +174,29 @@
         }
       },
       "officialPeriods": [
-        { "period": "第61期", "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=430" },
-        { "period": "第62期", "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=457" },
-        { "period": "第63期", "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=463" }
+        {
+          "period": "第61期",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=430"
+        },
+        {
+          "period": "第62期",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=457"
+        },
+        {
+          "period": "第63期",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=463"
+        }
       ],
       "officialStatus": "公開站未內建官方歷屆試題：台灣金融研訓院歷屆試題頁僅提供近三期（第61–63期）供參考，頁面未載明可公開重製或轉載的授權條件，試題 PDF 位於另一網域（service.tabf.org.tw），本次無法下載核對。請由官方連結下載後，於「題庫」頁匯入，保留期別與原題號。",
       "officialLinks": [
-        { "title": "台灣金融研訓院歷屆試題", "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx" },
-        { "title": "信託業務專業測驗報名與簡章", "url": "https://www.tabf.org.tw/LicenseExamList.aspx?ExamCode=041" }
+        {
+          "title": "台灣金融研訓院歷屆試題",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx"
+        },
+        {
+          "title": "信託業務專業測驗報名與簡章",
+          "url": "https://www.tabf.org.tw/LicenseExamList.aspx?ExamCode=041"
+        }
       ],
       "officialNotice": "歷屆試題頁註明：僅提供筆試測驗近三期試題作為參考；各類歷屆試題及解答，係以測驗當時所適用法規為準。嗣後如因法規修訂，致試題不適用或解答有誤時，煩請讀者自行更正。"
     },
@@ -127,21 +209,55 @@
         {
           "id": "practice",
           "name": "保險實務",
-          "chapters": ["風險管理與保險", "人身保險的意義與功能", "我國人身保險事業的基本認識", "人身保險的構造", "人身保險的種類", "投保實務與契約的選擇", "壽險行銷活動"]
+          "chapters": [
+            "風險管理與保險",
+            "人身保險的意義與功能",
+            "我國人身保險事業的基本認識",
+            "人身保險的構造",
+            "人身保險的種類",
+            "投保實務與契約的選擇",
+            "壽險行銷活動"
+          ]
         },
         {
           "id": "law",
           "name": "保險法規",
-          "chapters": ["人身保險契約", "人身保險契約條款", "人身保險與稅法", "保戶權益相關重要法律介紹", "保險業務員管理規則的認識"]
+          "chapters": [
+            "人身保險契約",
+            "人身保險契約條款",
+            "人身保險與稅法",
+            "保戶權益相關重要法律介紹",
+            "保險業務員管理規則的認識"
+          ]
         }
       ],
       "exam": {
         "title": "人身保險業務員資格測驗（專業科目）",
         "sections": [
-          { "id": "law", "name": "保險法規", "part": "law", "count": 100, "minutes": 80, "fullScore": 100, "pointsPer": 1 },
-          { "id": "practice", "name": "保險實務", "part": "practice", "count": 50, "minutes": 60, "fullScore": 100, "pointsPer": 2 }
+          {
+            "id": "law",
+            "name": "保險法規",
+            "part": "law",
+            "count": 100,
+            "minutes": 80,
+            "fullScore": 100,
+            "pointsPer": 1
+          },
+          {
+            "id": "practice",
+            "name": "保險實務",
+            "part": "practice",
+            "count": 50,
+            "minutes": 60,
+            "fullScore": 100,
+            "pointsPer": 2
+          }
         ],
-        "pass": { "type": "total", "total": 140, "eachMin": 60 },
+        "pass": {
+          "type": "total",
+          "total": 140,
+          "eachMin": 60
+        },
         "ruleText": [
           "專業科目分保險實務及保險法規2科，全部以單一選題方式為之，不得單科參加測驗。",
           "保險法規：100題，每題1分，測驗時間80分鐘（實際場次先考保險法規）。",
@@ -157,15 +273,43 @@
       },
       "officialStatus": "查無可核對的官方公開試題：壽險公會應試簡章載明「本測驗之試題及答案，因每次測驗試題因採建置之題庫以電腦隨機抽取方式重複使用，故不對外公布試題及答案」。本站提供依統一教材章節撰寫的原創模擬題。",
       "officialLinks": [
-        { "title": "壽險公會測驗專區", "url": "https://www.lia-roc.org.tw/?catg_article_type=list&catg_id=15" },
-        { "title": "資格測驗應試簡章（PDF）", "url": "https://www.lia-roc.org.tw/attachments/50/download" },
-        { "title": "資格測驗統一教材內容修訂總說明（114年12月版，PDF）", "url": "https://www.lia-roc.org.tw/attachments/51/download" }
+        {
+          "title": "壽險公會測驗專區",
+          "url": "https://www.lia-roc.org.tw/?catg_article_type=list&catg_id=15"
+        },
+        {
+          "title": "資格測驗應試簡章（PDF）",
+          "url": "https://www.lia-roc.org.tw/attachments/50/download"
+        },
+        {
+          "title": "資格測驗統一教材內容修訂總說明（114年12月版，PDF）",
+          "url": "https://www.lia-roc.org.tw/attachments/51/download"
+        }
       ]
     }
   ],
   "banks": [
-    { "id": "ethics-original", "subject": "ethics", "file": "data/banks/ethics-original.json", "sourceType": "original", "title": "金融市場常識與職業道德 原創模擬題" },
-    { "id": "trust-original", "subject": "trust", "file": "data/banks/trust-original.json", "sourceType": "original", "title": "信託業務專業測驗 原創模擬題" },
-    { "id": "life-original", "subject": "life", "file": "data/banks/life-original.json", "sourceType": "original", "title": "人身保險業務員 原創模擬題" }
-  ]
+    {
+      "id": "ethics-original",
+      "subject": "ethics",
+      "file": "data/banks/ethics-original.json",
+      "sourceType": "original",
+      "title": "金融市場常識與職業道德 原創模擬題"
+    },
+    {
+      "id": "trust-original",
+      "subject": "trust",
+      "file": "data/banks/trust-original.json",
+      "sourceType": "original",
+      "title": "信託業務專業測驗 原創模擬題"
+    },
+    {
+      "id": "life-original",
+      "subject": "life",
+      "file": "data/banks/life-original.json",
+      "sourceType": "original",
+      "title": "人身保險業務員 原創模擬題"
+    }
+  ],
+  "originalTarget": 300
 }

@@ -74,9 +74,9 @@ await check('分類練習：依練習區、來源、章節篩選題數正確', a
   await page.waitForSelector('#practice-form');
   await page.check('input[name=part][value=ethics]', { force: true });
   await page.selectOption('select[name=source]', 'original');
-  assert(await page.textContent('#avail') === '50', '職業道德原創題應為 50');
+  assert(await page.textContent('#avail') === '150', '職業道德原創題應為 150');
   await page.selectOption('select[name=chapter]', '保密原則');
-  assert(await page.textContent('#avail') === '7', '保密原則應為 7 題');
+  assert(await page.textContent('#avail') === '21', '保密原則應為 21 題');
   await page.selectOption('select[name=source]', 'official_bank');
   assert(await page.textContent('#avail') === '0', '未匯入官方題時應為 0');
 });
@@ -175,35 +175,62 @@ await check('金融常識正式模擬考：規則與來源、跳題、標記、�
   assert(await page.locator('[data-testid="review-item"]').count() === 100, '應列出 100 題詳解');
 });
 
-await check('信託正式模擬考：題量不足時顯示實際可用題數，提供單節模擬與短測驗；倒數到期自動交卷', async () => {
+await check('信託正式模擬考：兩節依官方題數與時間、第一節倒數到期自動交卷、開始第二節、交卷後依合格規則計分', async () => {
   await page.goto(BASE + '#/exam-intro/trust');
-  await page.waitForSelector('[data-testid="mock-insufficient"]');
-  assert((await page.textContent('main')).includes('80'), '未顯示所需題數');
-  assert(await page.locator('[data-testid="goto-short"]').count() === 1, '缺少短測驗入口');
-  await page.click('[data-testid="start-single-law"]');
+  await page.waitForSelector('[data-testid="start-mock"]');
+  const intro = await page.textContent('main');
+  assert(intro.includes('50題') && intro.includes('80題') && intro.includes('140分'), '未顯示信託官方規則');
+  await page.click('[data-testid="start-mock"]');
   await page.waitForSelector('[data-testid="countdown"]');
-  // 把截止時間改成 3 秒後，停留在頁面上等待倒數歸零
   const sid = page.url().split('/').pop();
+  let st = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
+  assert(st.sections.length === 2 && st.sections[0].qids.length === 50 && st.sections[1].qids.length === 80, '節次題數不符');
+  assert(st.sections[0].durationSec === 3600 && st.sections[1].durationSec === 5400, '節次時間不符');
+  assert(new Set([...st.sections[0].qids, ...st.sections[1].qids]).size === 130, '同一回出現重複題');
+  await examAnswer();
+  // 把第一節截止時間改成 3 秒後，停留在頁面上等待倒數歸零
   await page.evaluate(async (id) => { const db = window.__finQuiz.db; const s = await db.get('sessions', id); s.sections[0].deadline = Date.now() + 3000; await db.put('sessions', s); }, sid);
   await page.reload();
-  await page.waitForSelector('[data-testid="score"]', { timeout: 10000 });
-  assert((await page.textContent('main')).includes('時間到自動交卷'), '未標示自動交卷');
+  await page.waitForSelector('[data-testid="next-section"]', { timeout: 10000 });
+  assert((await page.textContent('main')).includes('時間到'), '未提示時間到自動交卷');
+  await page.click('[data-testid="next-section"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  assert((await page.textContent('.exam-bar')).includes('信託實務'), '未進入第二節');
+  await examAnswer();
+  await page.click('[data-testid="submit-exam"]');
+  await page.waitForSelector('[data-testid="score"]');
+  const text = await page.textContent('main');
+  assert(text.includes('時間到自動交卷') && text.includes('二科合計 140 分'), '成績頁未顯示自動交卷或合格規則');
+  st = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
+  assert(st.result.sections[0].score === 2 && st.result.sections[1].score === 1.25, `配分不符：${st.result.sections.map((x) => x.score)}`);
+  assert(st.result.passed === false, '合格判定不符');
 });
 
-await check('人身保險單節模擬：關閉期間到期，重新開啟時自動交卷', async () => {
+await check('人身保險正式模擬考：關閉期間第一節到期，重新開啟時自動交卷並保留作答', async () => {
   await page.goto(BASE + '#/exam-intro/life');
-  await page.waitForSelector('[data-testid="start-single-practice"]');
-  await page.click('[data-testid="start-single-practice"]');
+  await page.waitForSelector('[data-testid="start-mock"]');
+  await page.click('[data-testid="start-mock"]');
   await page.waitForSelector('[data-testid="countdown"]');
-  await examAnswer();
   const sid = page.url().split('/').pop();
+  let st = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
+  assert(st.sections[0].qids.length === 100 && st.sections[0].durationSec === 4800, '保險法規節題數或時間不符');
+  assert(st.sections[1].qids.length === 50 && st.sections[1].durationSec === 3600, '保險實務節題數或時間不符');
+  await examAnswer();
   await page.evaluate(async (id) => { const db = window.__finQuiz.db; const s = await db.get('sessions', id); s.sections[0].deadline = Date.now() - 1000; await db.put('sessions', s); }, sid);
   await page.goto('about:blank');
   await page.goto(BASE + '#/records');
   await page.waitForSelector('[data-testid="record-item"]');
-  const st = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
-  assert(st.status === 'done' && st.sections[0].auto === true, '到期未自動交卷');
-  assert(st.result.sections[0].score === 2, `得分應為 2（保險實務每題2分），實際 ${st.result.sections[0].score}`);
+  st = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
+  assert(st.status === 'between' && st.sections[0].auto === true && st.sections[0].submittedAt, '到期未自動交卷');
+  assert(Object.keys(st.answers).length === 1, '作答未保留');
+  // 開始第二節並交卷
+  await page.goto(BASE + '#/exam/' + sid);
+  await page.click('[data-testid="next-section"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  await page.click('[data-testid="submit-exam"]');
+  await page.waitForSelector('[data-testid="score"]');
+  st = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
+  assert(st.result.sections[0].score === 1, `保險法規得分應為 1（每題1分），實際 ${st.result.sections[0].score}`);
 });
 
 await check('短測驗：自訂題數、同一回不重複抽題、交卷後錯題加入錯題本', async () => {
@@ -242,7 +269,7 @@ await check('匯入官方歷屆試題（範例檔）：來源與期別篩選、�
   const tags = await page.textContent('.q-tags');
   assert(tags.includes('官方歷屆試題') && tags.includes('第63期'), '來源或期別標示缺漏');
   await page.goto(BASE + '#/exam-intro/trust');
-  await page.waitForSelector('[data-testid="mock-insufficient"]');
+  await page.waitForSelector('[data-testid="start-mock"]');
   assert((await page.textContent('main')).includes('共 2 題'), '待審與法規修訂題應被排除（2 題）');
 });
 
