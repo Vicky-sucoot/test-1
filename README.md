@@ -108,7 +108,7 @@ node tools/validate-bank.mjs my-bank.csv ethics official_bank
 npm test
 ```
 
-以 Playwright（Chromium，iPhone 13 尺寸）跑 11 項端對端驗收，涵蓋：首次載入、篩選、手動換題、錯題流程、三科正式模擬考（含信託與人身保險兩節制、到期自動交卷、配分與合格規則）、短測驗、匯入，以及離線冷啟動後的刷題、續考、交卷與紀錄。
+以 Playwright（Chromium，iPhone 13 尺寸）跑 12 項端對端驗收，涵蓋：首次載入、篩選、手動換題、錯題流程、三科正式模擬考（含信託與人身保險兩節制、到期自動交卷、配分與合格規則）、短測驗、匯入、離線冷啟動後的刷題、續考、交卷與紀錄，以及 App 更新提示與紀錄保留。
 
 對已部署的網址測試：
 

@@ -315,6 +315,32 @@ await check('飛航模式：冷啟動、刷題看詳解、重練錯題、續考�
   await ctx.setOffline(false);
 });
 
+if (!process.env.BASE_URL) {
+  await check('App 更新：偵測到新版時顯示重新載入提示，重新載入後作答紀錄與錯題保留', async () => {
+    const { readFileSync, writeFileSync } = await import('node:fs');
+    const swPath = join(root, 'docs/sw.js');
+    const original = readFileSync(swPath, 'utf8');
+    try {
+      await page.goto(BASE + '#/');
+      await page.reload(); // 先重新整理，讀取其他分頁寫入的最新紀錄
+      await page.waitForSelector('[data-testid="wrong-total"]');
+      const before = await page.evaluate(() => ({ wrong: document.querySelector('[data-testid="wrong-total"]').textContent, stats: window.__finQuiz.S.stats.size }));
+      writeFileSync(swPath, original.replace(/const VERSION = '([^']+)';/, "const VERSION = '$1-e2e';"));
+      await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
+      await page.waitForSelector('#update-banner:not([hidden])', { timeout: 20000 });
+      assert((await page.textContent('#update-banner')).includes('作答紀錄會保留'), '更新提示文字不符');
+      await Promise.all([page.waitForEvent('load', { timeout: 20000 }), page.click('#update-banner')]);
+      await page.waitForSelector('[data-testid="wrong-total"]');
+      const after = await page.evaluate(() => ({ wrong: document.querySelector('[data-testid="wrong-total"]').textContent, stats: window.__finQuiz.S.stats.size }));
+      assert(after.wrong === before.wrong && after.stats === before.stats, `更新後紀錄改變：${JSON.stringify({ before, after })}`);
+      const keys = await page.evaluate(() => caches.keys());
+      assert(keys.some((k) => k.endsWith('-e2e')), '新版快取未啟用');
+    } finally {
+      writeFileSync(swPath, original);
+    }
+  });
+}
+
 await check('頁面沒有 JavaScript 錯誤', async () => { assert(!errors.length, errors.join('\n')); });
 
 await browser.close();

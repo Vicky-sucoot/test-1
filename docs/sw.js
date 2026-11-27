@@ -1,6 +1,6 @@
 /* 金融證照刷題站 Service Worker：預先快取全部 App 檔案與題庫，離線冷啟動 */
 // <precache> 由 tools/gen-sw-manifest.mjs 產生，請勿手改
-const VERSION = '33c9f1db14ea';
+const VERSION = '3689024adfff';
 const PRECACHE = [
   "./",
   "css/app.css",
@@ -33,8 +33,8 @@ self.addEventListener('install', (event) => {
         if (res.ok) await cache.put(url, res);
       } catch (e) { /* 稍後 STATUS 會回報缺少的檔案，並於下次開啟補下載 */ }
     }
-    // 第一次安裝（尚無舊版控制頁面）直接啟用；更新時等待使用者按下重新載入
-    if (!(await self.clients.matchAll()).length) self.skipWaiting();
+    // 第一次安裝時沒有舊版，瀏覽器會直接啟用；更新時則保持 waiting，
+    // 等使用者在頁面上按「重新載入」（SKIP_WAITING）或關閉所有分頁後才切換，避免新舊檔案混用。
   })());
 });
 

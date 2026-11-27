@@ -956,14 +956,19 @@ async function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   try {
     const reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
-    if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting);
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w.addEventListener('statechange', () => {
+    // 新版可能在註冊完成前就已開始安裝，因此同時檢查 waiting／installing，並監聽之後的 updatefound
+    const track = (w) => {
+      if (!w) return;
+      const check = () => {
         if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(w);
         if (w.state === 'activated') checkOffline();
-      });
-    });
+      };
+      w.addEventListener('statechange', check);
+      check();
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting);
+    track(reg.installing);
+    reg.addEventListener('updatefound', () => track(reg.installing));
     let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (S.swWaiting && !reloading) { reloading = true; location.reload(); } });
     setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
