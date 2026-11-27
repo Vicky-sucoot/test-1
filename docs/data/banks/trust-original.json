@@ -1,0 +1,2913 @@
+{
+ "format": "fin-quiz-bank/v1",
+ "bank": {
+  "id": "trust-original",
+  "subject": "trust",
+  "sourceType": "original",
+  "title": "信託業務專業測驗 原創模擬題",
+  "version": "2026-11-27",
+  "author": "金融證照刷題站編寫",
+  "license": "本站原創題目與解析，可於本站內自由練習使用。",
+  "checkedDate": "2026-11-27"
+ },
+ "questions": [
+  {
+   "id": "TRU-O-001",
+   "no": "001",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法第1條，信託關係成立的核心要素為何？",
+   "options": [
+    "委託人將財產寄放於受託人處，受託人不得為任何管理",
+    "委託人將財產借給受託人使用，到期返還",
+    "受託人代理委託人以委託人名義對外為法律行為",
+    "委託人將財產權移轉或為其他處分，使受託人依信託本旨為受益人利益或特定目的管理或處分信託財產"
+   ],
+   "answer": 3,
+   "explanation": "信託的關鍵在「財產權移轉或為其他處分」與「依信託本旨管理處分」。受託人以自己名義成為財產權人，但必須為受益人利益或特定目的行事。",
+   "trap": "最容易誤選 C。代理是以「本人（委託人）名義」為法律行為，財產權不移轉；信託則是財產權移轉給受託人，由受託人以自己名義管理。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第1條",
+     "law": "信託法",
+     "article": "1",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-002",
+   "no": "002",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託法，信託除法律另有規定外，應以何種方式為之？",
+   "options": [
+    "以契約或遺囑為之",
+    "一律須經法院公證",
+    "口頭約定即可成立，且無例外",
+    "須經主管機關許可才能成立"
+   ],
+   "answer": 0,
+   "explanation": "信託原則上以契約（生前信託）或遺囑（遺囑信託）為之；法律另有規定者，例如法人依法以宣言方式成立公益信託，則從其規定。",
+   "trap": "最容易誤選 D。一般私益信託不必經主管機關許可；需要目的事業主管機關許可的是「公益信託」。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第2條",
+     "law": "信託法",
+     "article": "2",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-003",
+   "no": "003",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "甲成立他益信託，以其子乙為受益人。信託成立後，甲想改由其女丙擔任受益人，但信託契約並無保留變更權。依信託法，甲應如何才能變更？",
+   "options": [
+    "甲可隨時單方變更",
+    "須經受益人乙同意",
+    "須經受託人同意即可",
+    "須經法院裁定"
+   ],
+   "answer": 1,
+   "explanation": "委託人與受益人非同一人時，除信託行為另有保留外，委託人於信託成立後不得變更受益人或終止信託，也不得處分受益人的權利；但經受益人同意者，不在此限。",
+   "trap": "最容易誤選 A。他益信託成立後，受益人已取得權利，委託人不能任意單方剝奪，除非契約有保留或受益人同意。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第3條",
+     "law": "信託法",
+     "article": "3",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-004",
+   "no": "004",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "以土地、房屋等應登記的財產權設立信託時，若未辦理信託登記，會產生何種效果？",
+   "options": [
+    "不得對抗第三人",
+    "信託行為無效",
+    "受託人應負刑事責任",
+    "信託財產自動歸屬受益人"
+   ],
+   "answer": 0,
+   "explanation": "以應登記或註冊之財產權為信託者，非經信託登記，不得對抗第三人。信託在當事人間仍可成立，但無法對第三人主張該財產為信託財產。",
+   "trap": "最容易誤選 B。信託登記是「對抗要件」而非「生效要件」，未登記不會讓信託在當事人之間無效。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第4條",
+     "law": "信託法",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-005",
+   "no": "005",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "以股票設立信託，依信託法須踐行何種程序，才能對抗發行公司？",
+   "options": [
+    "經法院公證",
+    "刊登報紙公告",
+    "向證券交易所申報",
+    "通知發行公司"
+   ],
+   "answer": 3,
+   "explanation": "以股票或公司債券為信託者，非經通知發行公司，不得對抗該公司；此外，以有價證券為信託，也須依目的事業主管機關規定在證券或權利文件上載明為信託財產，才能對抗第三人。",
+   "trap": "最容易誤選 C。證券交易所不是對抗發行公司的通知對象；法律要求的是「通知發行公司」。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第4條",
+     "law": "信託法",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-006",
+   "no": "006",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託法，下列哪一種信託行為無效？",
+   "options": [
+    "以子女教育為目的的他益信託",
+    "以照顧高齡父母為目的的安養信託",
+    "以進行訴願或訴訟為主要目的的信託",
+    "以慈善為目的的公益信託"
+   ],
+   "answer": 2,
+   "explanation": "信託行為以進行訴願或訴訟為主要目的者無效；其他無效情形包括目的違反強制或禁止規定、違反公序良俗，以及以依法不得受讓特定財產權之人為該財產權受益人者。",
+   "trap": "最容易誤選 D。公益信託合法有效，只是設立及受託人須經目的事業主管機關許可。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第5條",
+     "law": "信託法",
+     "article": "5",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-007",
+   "no": "007",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "丁負債累累，為逃避債務將名下房屋交付信託給友人。丁的債權人得聲請法院撤銷該信託行為；此撤銷權的行使期間為何？",
+   "options": [
+    "自債權人知有撤銷原因時起二年；自行為時起逾五年者亦同",
+    "自債權人知有撤銷原因時起一年間不行使而消滅；自行為時起逾十年者亦同",
+    "自信託成立時起六個月",
+    "撤銷權永不消滅"
+   ],
+   "answer": 1,
+   "explanation": "信託行為有害於委託人之債權人權利者，債權人得聲請法院撤銷。撤銷權自債權人知有撤銷原因時起一年間不行使而消滅，自行為時起逾十年者亦同。",
+   "trap": "最容易誤選 C。「六個月」是信託法另一規定：信託成立後六個月內委託人或其遺產受破產宣告者，推定其行為有害及債權；這不是撤銷權的行使期間。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第6條",
+     "law": "信託法",
+     "article": "6",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    },
+    {
+     "text": "信託法第7條",
+     "law": "信託法",
+     "article": "7",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-008",
+   "no": "008",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法，委託人或受託人死亡時，信託關係原則上如何？",
+   "options": [
+    "當然消滅",
+    "轉為委任關係",
+    "由法院決定是否消滅",
+    "不因此消滅，但信託行為另有訂定者從其所定"
+   ],
+   "answer": 3,
+   "explanation": "信託關係不因委託人或受託人死亡、破產或喪失行為能力而消滅，但信託行為另有訂定者，不在此限。這種持續性讓信託適合作長期財產規劃。",
+   "trap": "最容易誤選 A。這是與「委任」關係最大的不同之一：委任原則上因當事人死亡而消滅，信託則原則上繼續存在。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第8條",
+     "law": "信託法",
+     "article": "8",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-009",
+   "no": "009",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "信託財產中的房屋因火災全毀，受託人因此取得一筆火災保險金。依信託法，這筆保險金的性質為何？",
+   "options": [
+    "仍屬信託財產",
+    "屬於受託人的自有財產",
+    "屬於委託人的一般財產",
+    "應繳交國庫"
+   ],
+   "answer": 0,
+   "explanation": "受託人因信託財產的管理、處分、滅失、毀損或其他事由取得的財產權，仍屬信託財產，稱為信託財產的「物上代位性」。",
+   "trap": "最容易誤選 B。保險金雖是由受託人受領，但它是信託財產滅失的替代物，不能變成受託人自己的錢。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第9條",
+     "law": "信託法",
+     "article": "9",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-010",
+   "no": "010",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "個人受託人死亡時，其所管理的信託財產應如何處理？",
+   "options": [
+    "不屬於受託人的遺產",
+    "列入受託人的遺產，由其繼承人繼承",
+    "由受託人的債權人優先受償",
+    "自動歸屬委託人的債權人"
+   ],
+   "answer": 0,
+   "explanation": "受託人死亡時，信託財產不屬於其遺產；受託人的任務終了，應另由新受託人接手管理。",
+   "trap": "最容易誤選 B。信託財產雖登記在受託人名下，但受託人的繼承人無權繼承，以保障受益人。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第10條",
+     "law": "信託法",
+     "article": "10",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-011",
+   "no": "011",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託法，對信託財產原則上不得強制執行。下列哪一種權利屬於可以對信託財產強制執行的例外？",
+   "options": [
+    "受託人個人的信用卡債務",
+    "委託人在信託成立後才新借的私人借款",
+    "因處理信託事務所生的權利",
+    "受益人個人的債務"
+   ],
+   "answer": 2,
+   "explanation": "對信託財產不得強制執行，但基於信託前存在於該財產的權利、因處理信託事務所生的權利或其他法律另有規定者，不在此限。例如受託人為修繕信託房屋所欠的工程款。",
+   "trap": "最容易誤選 B。委託人在信託成立「後」才產生的一般債務，不屬於信託前存在於該財產的權利，不能對信託財產強制執行。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第12條",
+     "law": "信託法",
+     "article": "12",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-012",
+   "no": "012",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "受託人個人欠丙公司一筆貨款，而丙公司恰好也欠信託財產一筆租金。依信託法，這兩筆債權債務可否互相抵銷？",
+   "options": [
+    "可以，因為債權人與債務人名義相同",
+    "不得互相抵銷",
+    "經丙公司同意即可抵銷",
+    "只要金額相同即可抵銷"
+   ],
+   "answer": 1,
+   "explanation": "屬於信託財產的債權，與不屬於該信託財產的債務，不得互相抵銷。否則等於拿信託財產替受託人個人還債，損害受益人權益。",
+   "trap": "最容易誤選 A。雖然名義上都是受託人，但信託財產與受託人自有財產應分離看待，不能混為一談。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第13條",
+     "law": "信託法",
+     "article": "13",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-013",
+   "no": "013",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法，信託財產的管理方法，在何種情形下得以變更？",
+   "options": [
+    "受託人單方決定即可",
+    "一經約定絕對不得變更",
+    "只需委託人同意",
+    "經委託人、受託人及受益人同意"
+   ],
+   "answer": 3,
+   "explanation": "信託財產的管理方法得經委託人、受託人及受益人三方同意變更；若因情事變更致管理方法不符合受益人利益時，委託人、受益人或受託人也可聲請法院變更。",
+   "trap": "最容易誤選 A。受託人單方改變管理方法，可能違背委託人的信託本旨，也會影響受益人利益。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第15條",
+     "law": "信託法",
+     "article": "15",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    },
+    {
+     "text": "信託法第16條",
+     "law": "信託法",
+     "article": "16",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-014",
+   "no": "014",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法，關於受益人享有信託利益的權利，下列敘述何者正確？",
+   "options": [
+    "受益人因信託成立而享有信託利益，並得拋棄其享有信託利益的權利",
+    "受益人須另行辦理登記才享有信託利益",
+    "受益人不得拋棄信託利益",
+    "受益人須支付對價才享有信託利益"
+   ],
+   "answer": 0,
+   "explanation": "受益人因信託之成立而享有信託利益，但信託行為另有訂定者從其所定；受益人也可以拋棄其享有信託利益的權利。",
+   "trap": "最容易誤選 C。法律並未強迫受益人一定要接受利益，受益人可以選擇拋棄。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第17條",
+     "law": "信託法",
+     "article": "17",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-015",
+   "no": "015",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法，下列何人「得」擔任受託人？",
+   "options": [
+    "未成年人",
+    "具完全行為能力的成年人",
+    "破產人",
+    "受監護宣告之人"
+   ],
+   "answer": 1,
+   "explanation": "未成年人、受監護或輔助宣告之人及破產人，不得為受託人。具有完全行為能力且非破產人的成年人，可以擔任民事信託的受託人。",
+   "trap": "最容易誤選 D。受監護宣告之人無法自行為有效的法律行為，無法勝任管理他人財產的工作。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第21條",
+     "law": "信託法",
+     "article": "21",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-016",
+   "no": "016",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託法，受託人應將信託財產與其自有財產及其他信託財產分別管理。若信託財產為金錢，得以何種方式為之？",
+   "options": [
+    "存入受託人個人帳戶即可",
+    "金錢不必分別管理",
+    "一律須開設不同銀行的帳戶",
+    "以分別記帳方式為之"
+   ],
+   "answer": 3,
+   "explanation": "受託人負有分別管理義務；信託財產為金錢者，得以分別記帳方式為之。不同信託間若信託行為訂定得不必分別管理者，從其所定。",
+   "trap": "最容易誤選 B。金錢最容易混用，所以更需要分別管理，只是法律允許以「分別記帳」的方式達成。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第24條",
+     "law": "信託法",
+     "article": "24",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-017",
+   "no": "017",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "同一信託有數位受託人時，依信託法，信託財產的歸屬型態為何？",
+   "options": [
+    "各受託人分別共有",
+    "歸屬於年紀最長的受託人",
+    "由數位受託人公同共有",
+    "歸屬於受益人"
+   ],
+   "answer": 2,
+   "explanation": "同一信託的受託人有數人時，信託財產為其公同共有；信託事務的處理除經常事務、保存行為或信託行為另有訂定外，由全體受託人共同為之。",
+   "trap": "最容易誤選 A。分別共有是各自有應有部分、可自由處分；信託財產若分別共有，個別受託人就可能單獨處分，不利信託目的。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第28條",
+     "law": "信託法",
+     "article": "28",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-018",
+   "no": "018",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "受益人懷疑受託人管理不當，想查看信託帳簿。依信託法，下列敘述何者正確？",
+   "options": [
+    "只有委託人可以請求閱覽帳簿",
+    "委託人或受益人得請求閱覽、抄錄或影印帳簿等文書，並得請求受託人說明處理情形",
+    "受益人只能透過法院查閱",
+    "受託人可拒絕任何人查閱"
+   ],
+   "answer": 1,
+   "explanation": "委託人或受益人得請求閱覽、抄錄或影印受託人造具的帳簿、財產目錄等文書，並得請求受託人說明信託事務處理情形；利害關係人於必要時，也得請求閱覽、抄錄或影印。",
+   "trap": "最容易誤選 A。受益人是信託利益的享有者，當然有權監督信託事務，並不限於委託人。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第32條",
+     "law": "信託法",
+     "article": "32",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-019",
+   "no": "019",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "受託人因個人生涯規劃想辭任，但信託契約對辭任並無特別約定。依信託法，受託人應如何辦理？",
+   "options": [
+    "隨時通知即可辭任",
+    "只須受益人同意",
+    "須經委託人及受益人同意；有不得已事由時，得聲請法院許可辭任",
+    "一經接任，永遠不得辭任"
+   ],
+   "answer": 2,
+   "explanation": "受託人除信託行為另有訂定外，非經委託人及受益人同意不得辭任；但有不得已之事由時，得聲請法院許可其辭任。",
+   "trap": "最容易誤選 A。受託人任意辭任可能讓信託財產無人管理，因此法律限制其辭任。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第36條",
+     "law": "信託法",
+     "article": "36",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-020",
+   "no": "020",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法，法院在何種情形下，得因利害關係人或檢察官之聲請選任信託監察人？",
+   "options": [
+    "信託財產價值超過一定金額時",
+    "受託人要求增加報酬時",
+    "委託人要求更換受益人時",
+    "受益人不特定、尚未存在或其他為保護受益人利益認有必要時"
+   ],
+   "answer": 3,
+   "explanation": "受益人不特定、尚未存在或其他為保護受益人利益認有必要時，法院得選任信託監察人；但信託行為定有信託監察人或其選任方法者，從其所定。",
+   "trap": "最容易誤選 A。信託法並未以財產金額作為選任信託監察人的標準，重點在受益人是否需要保護。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第52條",
+     "law": "信託法",
+     "article": "52",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-021",
+   "no": "021",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "甲以自己為受益人成立自益信託；乙以其子為受益人成立他益信託，兩份契約均未約定終止方式。依信託法，下列敘述何者正確？",
+   "options": [
+    "甲或其繼承人得隨時終止信託；乙須與受益人共同才得隨時終止",
+    "甲、乙都可單方隨時終止",
+    "甲、乙都必須經法院許可才能終止",
+    "乙可單方終止，甲須經受託人同意"
+   ],
+   "answer": 0,
+   "explanation": "信託利益全部由委託人享有者，委託人或其繼承人得隨時終止信託；信託利益非由委託人全部享有者，除信託行為另有訂定外，委託人及受益人得隨時「共同」終止信託。於不利受託人之時期終止者，應負損害賠償責任。",
+   "trap": "最容易誤選 B。他益信託的受益人已有權利，委託人不能單方終止而剝奪受益人的利益。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第63條",
+     "law": "信託法",
+     "article": "63",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    },
+    {
+     "text": "信託法第64條",
+     "law": "信託法",
+     "article": "64",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-022",
+   "no": "022",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "信託關係消滅時，若信託行為對信託財產歸屬並無訂定，依信託法應依何種順序歸屬？",
+   "options": [
+    "先歸受託人，再歸委託人",
+    "由受託人自由決定",
+    "先歸國庫，再歸委託人",
+    "先歸享有全部信託利益之受益人，再歸委託人或其繼承人"
+   ],
+   "answer": 3,
+   "explanation": "信託關係消滅時，信託財產除信託行為另有訂定外，依序歸屬：一、享有全部信託利益之受益人；二、委託人或其繼承人。在移轉前，信託關係視為存續。",
+   "trap": "最容易誤選 A。受託人原則上不得享有信託利益，自然不是信託財產的歸屬權利人。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第65條",
+     "law": "信託法",
+     "article": "65",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    },
+    {
+     "text": "信託法第66條",
+     "law": "信託法",
+     "article": "66",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-023",
+   "no": "023",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "銀行經主管機關許可兼營信託業務時，其信託業務應適用下列何者？",
+   "options": [
+    "只適用銀行法，不適用信託業法",
+    "只適用公司法",
+    "適用信託業法之規定",
+    "由銀行自行訂定規則即可"
+   ],
+   "answer": 2,
+   "explanation": "信託業法明定，銀行經主管機關之許可兼營信託業務，適用信託業法之規定；信託業法的主管機關為金融監督管理委員會。",
+   "trap": "最容易誤選 A。銀行本身固然受銀行法規範，但其兼營的信託業務仍須適用信託業法。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第3條",
+     "law": "信託業法",
+     "article": "3",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "信託業法第4條",
+     "law": "信託業法",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-024",
+   "no": "024",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法對「信託業之利害關係人」的定義，持有信託業已發行股份總數或資本總額達多少比例以上者，屬於利害關係人？",
+   "options": [
+    "百分之一",
+    "百分之三",
+    "百分之五",
+    "百分之十"
+   ],
+   "answer": 2,
+   "explanation": "持有信託業已發行股份總數或資本總額百分之五以上者，屬信託業之利害關係人；此外，擔任信託業負責人、對信託財產具有運用決定權者等，也屬利害關係人。",
+   "trap": "最容易誤選 D。百分之十出現在同條另一款：第一款或第二款之人單獨或合計持有超過「其他企業」已發行股份總數或資本總額百分之十之企業，兩者對象不同。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第7條",
+     "law": "信託業法",
+     "article": "7",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-025",
+   "no": "025",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法，所謂「共同信託基金」是指下列何者？",
+   "options": [
+    "信託業就一定之投資標的，以發行受益證券或記帳方式向不特定多數人募集，並為該不特定多數人之利益而運用之信託資金",
+    "委託人個別指定運用標的之金錢信託",
+    "銀行收受之一般存款",
+    "證券投資信託事業發行之所有基金"
+   ],
+   "answer": 0,
+   "explanation": "共同信託基金的特色是向「不特定多數人」募集資金並集合運用；其募集應先擬具發行計畫報經主管機關核准。",
+   "trap": "最容易誤選 B。委託人個別指定標的的是特定金錢信託，屬單獨管理運用，與向大眾募集的共同信託基金不同。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第8條",
+     "law": "信託業法",
+     "article": "8",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "信託業法第29條",
+     "law": "信託業法",
+     "article": "29",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-026",
+   "no": "026",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法，下列何者屬於信託業經營的「附屬業務」，而非第16條所列的信託業務項目？",
+   "options": [
+    "金錢之信託",
+    "擔任遺囑執行人及遺產管理人",
+    "不動產之信託",
+    "著作權之信託"
+   ],
+   "answer": 1,
+   "explanation": "信託業法第16條列出信託業經營的信託業務項目，如金錢、有價證券、不動產、著作權之信託等；擔任遺囑執行人及遺產管理人、信託監察人、辦理保管業務等，則列於第17條附屬業務。",
+   "trap": "最容易誤選 D。著作權之信託是第16條明列的信託業務項目，以財產種類區分；附屬業務多為代理、顧問、保管或擔任特定職務。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第16條",
+     "law": "信託業法",
+     "article": "16",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "信託業法第17條",
+     "law": "信託業法",
+     "article": "17",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-027",
+   "no": "027",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法，信託業與委託人訂定信託契約，下列敘述何者正確？",
+   "options": [
+    "應以書面為之，並記載信託目的、信託財產管理及運用方法、受託人責任等法定事項",
+    "可以口頭為之",
+    "只要記載委託人姓名即可",
+    "不必記載受託人報酬"
+   ],
+   "answer": 0,
+   "explanation": "信託契約之訂定應以書面為之，並應記載當事人資料、信託目的、信託財產種類與價額、存續期間、管理運用方法、收益分配、財產歸屬、受託人責任與報酬、費用負擔、變更終止事由等事項。",
+   "trap": "最容易誤選 D。受託人報酬標準、種類、計算方法、支付時期及方法，都是法定應記載事項。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第19條",
+     "law": "信託業法",
+     "article": "19",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-028",
+   "no": "028",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法，信託業應設立信託財產評審委員會，多久評審信託財產一次並報告董事會？",
+   "options": [
+    "每月一次",
+    "每三個月一次",
+    "每半年一次",
+    "每年一次"
+   ],
+   "answer": 1,
+   "explanation": "信託業應設立信託財產評審委員會，將信託財產每三個月評審一次，報告董事會。",
+   "trap": "最容易誤選 C。「每半年」是信託業編製營業報告書及財務報告向主管機關申報的頻率，不要與評審頻率混淆。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第21條",
+     "law": "信託業法",
+     "article": "21",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-029",
+   "no": "029",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法，信託業中「對信託財產具有運用決定權者」在兼職上有何限制？",
+   "options": [
+    "可兼任其他任何業務",
+    "不得兼任其他業務之經營",
+    "只要董事會同意即可兼任",
+    "只能兼任證券自營業務"
+   ],
+   "answer": 1,
+   "explanation": "信託業之經營與管理應由具專門學識或經驗之人員為之；對信託財產具有運用決定權者，不得兼任其他業務之經營，以避免利益衝突。",
+   "trap": "最容易誤選 D。兼任自營業務正是最典型的利益衝突情境，更不應允許。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第24條",
+     "law": "信託業法",
+     "article": "24",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-030",
+   "no": "030",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法第25條，信託業原則上不得以信託財產購買本身或其利害關係人發行或承銷之有價證券。下列哪一種標的不受此項限制？",
+   "options": [
+    "母公司發行的公司債",
+    "信託業董事經營之企業發行的票券",
+    "信託業本身承銷的股票",
+    "政府發行之債券"
+   ],
+   "answer": 3,
+   "explanation": "信託業法第25條第3項明定，政府發行之債券不受同條第1項利害關係交易禁止規定之限制。",
+   "trap": "最容易誤選 A。母公司屬利害關係人範圍，以信託財產購買其發行的公司債屬原則禁止的利害關係交易。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第25條",
+     "law": "信託業法",
+     "article": "25",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-031",
+   "no": "031",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "信託業受託辦理一件「以開發為目的之土地信託」，因興建需要資金，擬以信託財產借入款項。依信託業法，須符合下列何者？",
+   "options": [
+    "只要信託業董事會同意",
+    "只要委託人口頭同意",
+    "依信託契約之約定，並經全體受益人同意或受益人會議決議",
+    "不需任何同意，信託業可自由借款"
+   ],
+   "answer": 2,
+   "explanation": "信託業原則上不得以信託財產借入款項；但以開發為目的之土地信託，依信託契約之約定、經全體受益人同意或受益人會議決議者，不在此限。",
+   "trap": "最容易誤選 A。借款會讓信託財產承擔負債風險，必須由受益人層級同意，信託業內部決議不足以取代。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第26條",
+     "law": "信託業法",
+     "article": "26",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-032",
+   "no": "032",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "前題所稱受益人會議，就信託財產借入款項作成決議時，依信託業法應如何計算？",
+   "options": [
+    "受益權總數二分之一以上出席，出席表決權數三分之二以上同意",
+    "受益權總數四分之一以上出席即可",
+    "全體受益人一致同意",
+    "受益權總數三分之二以上之受益人出席，並經出席表決權數二分之一以上同意"
+   ],
+   "answer": 3,
+   "explanation": "信託業法第26條第2項規定，受益人會議之決議，應經受益權總數三分之二以上之受益人出席，並經出席表決權數二分之一以上同意行之。",
+   "trap": "最容易誤選 A，把出席門檻與同意門檻顛倒。記法：先要「多數人到場」（三分之二出席），再「過半同意」。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第26條",
+     "law": "信託業法",
+     "article": "26",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-033",
+   "no": "033",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "兼營信託業務的銀行，擬將信託財產存放於其銀行業務部門作為存款。依信託業法，下列何者正確？",
+   "options": [
+    "一律禁止",
+    "須依信託契約之約定，或事先告知受益人並取得其書面同意",
+    "只要銀行利率較高即可",
+    "只要內部簽呈核准即可"
+   ],
+   "answer": 1,
+   "explanation": "信託業除依信託契約之約定，或事先告知受益人並取得其書面同意外，不得以信託財產存放於其銀行業務部門或其利害關係人處作為存款；信託業並應訂定利害關係交易防制措施的書面政策及程序。",
+   "trap": "最容易誤選 A。此類交易並非絕對禁止，而是須透過契約約定或受益人書面同意等程序控管利益衝突。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第27條",
+     "law": "信託業法",
+     "article": "27",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-034",
+   "no": "034",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法，信託業辦理「委託人不指定營運範圍或方法」之金錢信託，其營運範圍「不包括」下列何者？",
+   "options": [
+    "現金及銀行存款",
+    "投資公債、公司債、金融債券",
+    "投資上市櫃股票",
+    "投資短期票券"
+   ],
+   "answer": 2,
+   "explanation": "委託人不指定營運範圍或方法的金錢信託，營運範圍以現金及銀行存款、投資公債、公司債、金融債券、投資短期票券，以及其他經主管機關核准之業務為限，強調穩健保守。",
+   "trap": "最容易誤選 B。公司債、金融債券是法條明列的營運範圍；股票價格波動較大，並未列入。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第32條",
+     "law": "信託業法",
+     "article": "32",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-035",
+   "no": "035",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法，非信託業者原則上不得辦理下列何者？",
+   "options": [
+    "不特定多數人委託經理信託業法第16條之信託業務",
+    "個人間的民事信託",
+    "遺囑信託的受託",
+    "家族成員間的財產管理約定"
+   ],
+   "answer": 0,
+   "explanation": "非信託業不得辦理不特定多數人委託經理第16條之信託業務，但其他法律另有規定者不在此限；違反者有刑事責任。個人間偶發的民事信託則不受此限制。",
+   "trap": "最容易誤選 B。信託法允許一般人擔任民事信託受託人；信託業法禁止的是非信託業以「營業」方式向不特定多數人承作信託業務。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第33條",
+     "law": "信託業法",
+     "article": "33",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "信託業法第48條",
+     "law": "信託業法",
+     "article": "48",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-036",
+   "no": "036",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法，信託業為擔保其因違反受託人義務而對委託人或受益人所負之損害賠償等責任，應如何辦理？",
+   "options": [
+    "不需任何準備",
+    "向受益人收取保證金",
+    "購買受益人的人壽保險",
+    "提存賠償準備金"
+   ],
+   "answer": 3,
+   "explanation": "信託業應提存賠償準備金，以擔保其因違反受託人義務而對委託人或受益人所負之損害賠償、利益返還或其他責任；額度由主管機關定之。",
+   "trap": "最容易誤選 B。賠償準備是信託業自身應承擔的責任，不能轉嫁由受益人繳交保證金。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第34條",
+     "law": "信託業法",
+     "article": "34",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-037",
+   "no": "037",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法施行細則",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法施行細則，於信託公司中「對信託財產具有運用決定權者」，係指下列何者？",
+   "options": [
+    "所有員工",
+    "對信託財產之運用具有最後核定權限之主管及人員",
+    "委託人",
+    "公司全體股東"
+   ],
+   "answer": 1,
+   "explanation": "施行細則明定，對信託財產具有運用決定權者，於信託公司指對信託財產之運用具有最後核定權限之主管及人員；於兼營機構，指信託業務專責部門內具最後核定權限之主管及人員。",
+   "trap": "最容易誤選 A。並非所有員工都屬之，重點在對運用有「最後核定權限」。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第2條",
+     "law": "信託業法施行細則",
+     "article": "2",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-038",
+   "no": "038",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法施行細則",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法施行細則，以信託財產的「管理運用方法」為分類標準，信託可分為哪兩類？",
+   "options": [
+    "自益信託與他益信託",
+    "民事信託與營業信託",
+    "單獨管理運用之信託與集合管理運用之信託",
+    "私益信託與公益信託"
+   ],
+   "answer": 2,
+   "explanation": "施行細則依管理運用方法，將信託分為單獨管理運用（與個別委託人訂約並單獨管理）與集合管理運用（將不同信託行為之信託財產，依運用範圍或性質相同部分集合管理運用）。",
+   "trap": "最容易誤選 A。自益、他益是依「受益人是否為委託人」分類，不是依管理運用方法分類。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第6條",
+     "law": "信託業法施行細則",
+     "article": "6",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-039",
+   "no": "039",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法施行細則",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "委託人與銀行約定，由委託人自己對投資標的、金額、時機等為具體特定的運用指示，銀行僅依指示辦理。依施行細則，此信託屬於下列何者？",
+   "options": [
+    "受託人對信託財產不具有運用決定權之信託",
+    "受託人對信託財產具有運用決定權之信託",
+    "公益信託",
+    "共同信託基金"
+   ],
+   "answer": 0,
+   "explanation": "委託人保留運用決定權，並由委託人本人或其委任之第三人，對投資標的、運用方式、金額、條件、期間等為具體特定之運用指示，受託人依指示管理或處分者，屬受託人對信託財產不具運用決定權之信託。",
+   "trap": "最容易誤選 B。受託人雖然實際下單執行，但決定權在委託人，因此不屬受託人具運用決定權的信託。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第7條",
+     "law": "信託業法施行細則",
+     "article": "7",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-040",
+   "no": "040",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法施行細則",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法施行細則，信託業於信託契約載明信託財產管理及運用方法時，應明定下列哪些事項？",
+   "options": [
+    "委託人的家庭成員名單",
+    "受託人個人的投資績效",
+    "信託財產係單獨管理運用或集合管理運用，及受託人對信託財產有無運用決定權",
+    "信託業的年度廣告預算"
+   ],
+   "answer": 2,
+   "explanation": "施行細則要求信託契約明定管理運用方法係單獨或集合管理運用，以及受託人有無運用決定權，讓雙方權責清楚。",
+   "trap": "最容易誤選 B。受託人個人投資績效與契約權責無關，也不是法定應記載事項。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第11條",
+     "law": "信託業法施行細則",
+     "article": "11",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-041",
+   "no": "041",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託業法施行細則",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法施行細則，信託業每年營業年度之營業報告書與財務報告，應於何時申報並公告資產負債表？",
+   "options": [
+    "年度終了後一個月內",
+    "年度終了後二個月內",
+    "年度終了後四個月內",
+    "年度終了後六個月內"
+   ],
+   "answer": 2,
+   "explanation": "依施行細則，每半年營業年度終了後二個月內、每年營業年度終了後四個月內，辦理營業報告書與財務報告之申報及資產負債表之公告。",
+   "trap": "最容易誤選 B。「二個月內」是半年度的期限，全年度則是四個月內。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第17條",
+     "law": "信託業法施行細則",
+     "article": "17",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    },
+    {
+     "text": "信託業法第39條",
+     "law": "信託業法",
+     "article": "39",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-042",
+   "no": "042",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託相關稅制",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依遺產及贈與稅法，信託契約明定信託利益之全部或一部之受益人為非委託人者，應如何課稅？",
+   "options": [
+    "由受託人繳納遺產稅",
+    "視為委託人將享有信託利益之權利贈與該受益人，課徵贈與稅",
+    "免稅",
+    "由受益人繳納營業稅"
+   ],
+   "answer": 1,
+   "explanation": "他益信託成立時，視為委託人將享有信託利益的權利贈與受益人，依法課徵贈與稅；自益信託存續中變更為非委託人受益者，於變更時課徵。",
+   "trap": "最容易誤選 A。委託人仍在世，不會發生遺產稅；他益信託涉及的是贈與稅。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "遺產及贈與稅法第5-1條",
+     "law": "遺產及贈與稅法",
+     "article": "5-1",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340072"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-043",
+   "no": "043",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託相關稅制",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "委託人將財產交付信託，財產權由委託人移轉給受託人。依遺產及贈與稅法，此移轉行為本身是否課徵贈與稅？",
+   "options": [
+    "因信託行為成立，委託人與受託人間之移轉不課徵贈與稅",
+    "一律課徵",
+    "由受託人自行決定",
+    "視財產金額而定"
+   ],
+   "answer": 0,
+   "explanation": "因信託行為成立，委託人與受託人間移轉信託財產不課徵贈與稅；受託人變更、依信託本旨交付受益人、信託關係消滅等法定情形之移轉亦同。真正課稅的時點在於「信託利益」歸屬他人時。",
+   "trap": "最容易誤選 B。受託人只是名義上的所有人，並未真正受贈利益，所以委託人與受託人之間的移轉不課贈與稅。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "遺產及贈與稅法第5-2條",
+     "law": "遺產及贈與稅法",
+     "article": "5-2",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340072"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-044",
+   "no": "044",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託相關稅制",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依遺產及贈與稅法，因遺囑成立的信託，於何時對信託財產課徵遺產稅？",
+   "options": [
+    "不課徵遺產稅",
+    "信託關係消滅時",
+    "受益人領取信託利益時",
+    "遺囑人死亡時"
+   ],
+   "answer": 3,
+   "explanation": "因遺囑成立之信託，於遺囑人死亡時，其信託財產應依法課徵遺產稅；信託關係存續中受益人死亡時，則就其享有信託利益之權利未領受部分課徵遺產稅。",
+   "trap": "最容易誤選 C。遺囑信託的財產本身就是遺囑人的遺產，課稅時點在遺囑人死亡時，而不是受益人領取時。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "遺產及贈與稅法第3-2條",
+     "law": "遺產及贈與稅法",
+     "article": "3-2",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340072"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-045",
+   "no": "045",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託相關稅制",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "委託人為營利事業的信託契約，信託成立時明定受益人為非委託人者，依所得稅法應如何處理？",
+   "options": [
+    "由委託人繳納贈與稅",
+    "由受益人將享有信託利益之權利價值，併入成立年度之所得額課徵所得稅",
+    "免徵任何稅",
+    "由受託人繳納營業稅"
+   ],
+   "answer": 1,
+   "explanation": "營利事業不是贈與稅的納稅主體，因此委託人為營利事業的他益信託，由受益人將享有信託利益之權利價值，併入成立年度所得額課徵所得稅。",
+   "trap": "最容易誤選 A。贈與稅以「個人」為課稅對象；營利事業成立他益信託，改由受益人課徵所得稅。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "所得稅法第3-2條",
+     "law": "所得稅法",
+     "article": "3-2",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340003"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-046",
+   "no": "046",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託相關稅制",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "信託財產於信託存續期間產生租金與利息收入。依所得稅法，原則上應如何課稅？",
+   "options": [
+    "由委託人繳納贈與稅",
+    "由受託人併入其自有所得課稅",
+    "由受託人依所得類別計算受益人之各類所得額，由受益人併入當年度所得額課稅",
+    "待信託關係消滅時一次課稅"
+   ],
+   "answer": 2,
+   "explanation": "信託財產發生之收入，受託人應於所得發生年度，按所得類別減除成本、必要費用及損耗後，分別計算受益人之各類所得額，由受益人併入當年度所得額課稅；受益人不特定或尚未存在者，另有規定。",
+   "trap": "最容易誤選 D。信託所得原則上採「發生時課稅」，不會等到信託結束才一次課稅。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "所得稅法第3-4條",
+     "law": "所得稅法",
+     "article": "3-4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340003"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-047",
+   "no": "047",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "信託相關稅制",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "個人委託人成立他益信託而應課徵贈與稅時，依遺產及贈與稅法，其贈與行為發生日為何？",
+   "options": [
+    "受益人實際領取信託利益之日",
+    "信託關係消滅之日",
+    "信託財產移轉登記完成之日",
+    "訂定、變更信託契約之日"
+   ],
+   "answer": 3,
+   "explanation": "委託人有他益信託應課徵贈與稅的情形，應以訂定、變更信託契約之日為贈與行為發生日，依法申報贈與稅。",
+   "trap": "最容易誤選 A。贈與稅是在「權利」移轉給受益人時就成立，不待實際領取利益。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "遺產及贈與稅法第24-1條",
+     "law": "遺產及贈與稅法",
+     "article": "24-1",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340072"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-048",
+   "no": "048",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "相關行政規章與函令",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法，信託業辦理信託業務時，下列哪些事項應載明於信託契約並告知委託人？",
+   "options": [
+    "營運範圍、受益權轉讓限制及風險揭露",
+    "信託業員工的獎金制度",
+    "信託業的股東名冊",
+    "受託人個人的財務狀況"
+   ],
+   "answer": 0,
+   "explanation": "信託業法第18條之1規定，營運範圍、受益權轉讓限制及風險揭露應載明於信託契約並告知委託人；相關行銷、訂約管理等應遵行事項之辦法，由主管機關定之。",
+   "trap": "最容易誤選 B。員工獎金制度屬內部管理事項，不是法定應載明於信託契約的內容。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第18-1條",
+     "law": "信託業法",
+     "article": "18-1",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-049",
+   "no": "049",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "相關行政規章與函令",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "為促進普惠金融及金融科技發展，依信託業法，得依金融科技發展與創新實驗條例申請辦理「信託業務創新實驗」的對象為何？",
+   "options": [
+    "限於信託業",
+    "限於外國銀行",
+    "不限於信託業",
+    "限於保險公司"
+   ],
+   "answer": 2,
+   "explanation": "信託業法第3條之1明定，為促進普惠金融及金融科技發展，不限於信託業，得依金融科技發展與創新實驗條例申請辦理信託業務創新實驗；於核准期間及範圍內，得不適用信託業法部分規定。",
+   "trap": "最容易誤選 A。創新實驗的設計就是讓非傳統金融業者也能在監理沙盒中測試創新服務。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第3-1條",
+     "law": "信託業法",
+     "article": "3-1",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "金融科技發展與創新實驗條例第9條",
+     "law": "金融科技發展與創新實驗條例",
+     "article": "9",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380254"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-050",
+   "no": "050",
+   "subject": "trust",
+   "part": "law",
+   "chapter": "相關行政規章與函令",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "委託人得依契約約定，委託信託業將其信託資金與其他委託人之信託資金集合管理及運用。依信託業法，此類集合管理運用的管理辦法由誰訂定？",
+   "options": [
+    "主管機關",
+    "各信託業自行訂定，不需報備",
+    "委託人自行訂定",
+    "證券交易所"
+   ],
+   "answer": 0,
+   "explanation": "信託業法第28條規定，信託資金集合管理運用之管理辦法由主管機關定之，即「信託資金集合管理運用管理辦法」；信託業設置集合管理運用帳戶須依該辦法辦理。",
+   "trap": "最容易誤選 B。集合管理涉及多數委託人權益，須有主管機關訂定的統一規範，不能由各業者任意為之。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第28條",
+     "law": "信託業法",
+     "article": "28",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-051",
+   "no": "051",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "客戶透過銀行「特定金錢信託」投資基金，由客戶自行指定投資標的、金額與時點。此時受託銀行對信託財產的運用角色為何？",
+   "options": [
+    "受託人具有運用決定權",
+    "由信託監察人決定投資標的",
+    "受託人可自行改投其他標的",
+    "受託人不具運用決定權，依委託人具體指示辦理"
+   ],
+   "answer": 3,
+   "explanation": "特定金錢信託由委託人就投資標的、運用方式、金額、條件、期間等為具體特定的運用指示，受託人依指示辦理，屬受託人不具運用決定權的信託。",
+   "trap": "最容易誤選 C。受託人若擅自改投其他標的，就違反信託本旨與委託人的具體指示。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第7條",
+     "law": "信託業法施行細則",
+     "article": "7",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-052",
+   "no": "052",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "公司推動「員工持股信託」，常見的運作方式為何？",
+   "options": [
+    "員工將股票借給公司使用",
+    "員工每月提撥薪資，公司另提撥獎勵金，交付受託人定期定額購買本公司股票",
+    "公司以員工名義向銀行貸款投資",
+    "受託人保證股票價格上漲"
+   ],
+   "answer": 1,
+   "explanation": "員工持股信託由員工定期提撥薪資，公司提撥獎勵金，交付信託業依約定定期購買本公司股票並集中管理，兼具員工理財與留才的效果。",
+   "trap": "最容易誤選 D。受託人只依約定管理與購買，不得保證股價或收益。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-053",
+   "no": "053",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "「員工福利儲蓄信託」與「員工持股信託」最主要的差異為何？",
+   "options": [
+    "員工持股信託不需要受託人",
+    "員工福利儲蓄信託只能投資本公司股票",
+    "兩者完全相同",
+    "員工福利儲蓄信託的投資標的較多元，不以本公司股票為限"
+   ],
+   "answer": 3,
+   "explanation": "員工持股信託以購買本公司股票為主；員工福利儲蓄信託則可依約定投資存款、基金等多元標的，以累積員工退休或福利資金。",
+   "trap": "最容易誤選 B，把兩者特徵顛倒。持股信託才是以「本公司股票」為核心。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-054",
+   "no": "054",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "某連鎖健身房預收會員一年期課程費用，為保障消費者避免業者倒閉後無法退費，將預收款交付銀行信託管理。此種信託最屬於下列何者？",
+   "options": [
+    "公益信託",
+    "預收款信託（價金信託）",
+    "員工持股信託",
+    "遺囑信託"
+   ],
+   "answer": 1,
+   "explanation": "預收款信託將業者向消費者預收的款項交付信託，由受託人依約定撥付或在業者無法履約時返還消費者，達到專款專用、保障消費者的目的。",
+   "trap": "最容易誤選 A。預收款信託的受益對象是特定消費者，目的在保障履約，並非以公共利益為目的的公益信託。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-055",
+   "no": "055",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "陳太太為身心障礙的兒子投保壽險，希望自己身故後，保險金能分期照顧兒子生活。實務上常見的「保險金信託」安排為何？",
+   "options": [
+    "保險金一次全額交給兒子自行運用",
+    "由保險公司擔任受益人",
+    "由保險受益人（兒子）為委託人兼受益人，約定保險金直接匯入信託專戶，由受託人分期給付",
+    "由受託人擔任保險受益人並享有保險金"
+   ],
+   "answer": 2,
+   "explanation": "實務上保險金信託常由保險受益人預先與信託業簽約（委託人＝受益人，屬自益信託），約定保險金給付後直接進入信託專戶，再依需求分期支付，避免保險金遭挪用或揮霍。保險法也明定信託業依信託契約有交付保險費義務者，保險金額屬信託財產。",
+   "trap": "最容易誤選 D。受託人只負責管理，不得享有信託利益；保險金最終是為受益人使用。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "保險法第22條",
+     "law": "保險法",
+     "article": "22",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0390002"
+    },
+    {
+     "text": "信託法第34條",
+     "law": "信託法",
+     "article": "34",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-056",
+   "no": "056",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "關於「安養信託」的常見設計，下列敘述何者最適當？",
+   "options": [
+    "多為委託人以自己為受益人的自益信託，並可設置信託監察人監督受託人",
+    "受託人可將信託資金借給自己的親友",
+    "受託人保證每年固定收益",
+    "只能由法院強制設立"
+   ],
+   "answer": 0,
+   "explanation": "安養信託常由高齡者以自己為受益人，約定受託人定期支付生活、醫療與照護費用，並可指定信託監察人協助監督，降低財產遭詐騙或挪用的風險。",
+   "trap": "最容易誤選 C。信託業不得承諾擔保本金或最低收益率，安養信託的重點是專款專用而非保證收益。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第31條",
+     "law": "信託業法",
+     "article": "31",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "信託法第52條",
+     "law": "信託法",
+     "article": "52",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-057",
+   "no": "057",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "信託業依信託契約約定，將不同委託人的信託資金，就營運範圍或方法相同的部分設置帳戶集中管理運用，此帳戶稱為何者？",
+   "options": [
+    "外匯存款帳戶",
+    "個人活期儲蓄帳戶",
+    "證券交割帳戶",
+    "集合管理運用帳戶"
+   ],
+   "answer": 3,
+   "explanation": "委託人概括指定營運範圍或方法，受託人將信託資金與其他不同信託行為的信託資金，就營運範圍或方法相同部分設置集合管理運用帳戶，並對該帳戶具有運用決定權。",
+   "trap": "最容易誤選 C。證券交割帳戶是證券買賣交割用的帳戶，不是信託資金集合管理的設計。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第8條",
+     "law": "信託業法施行細則",
+     "article": "8",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    },
+    {
+     "text": "信託業法第28條",
+     "law": "信託業法",
+     "article": "28",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-058",
+   "no": "058",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "委託人概括指定信託資金的營運範圍或方法，由受託人在該範圍內具運用決定權，且與個別委託人單獨管理運用。依信託業法施行細則，此屬於下列何種金錢信託？",
+   "options": [
+    "特定單獨管理運用金錢信託",
+    "不指定營運範圍或方法之集合管理運用金錢信託",
+    "指定營運範圍或方法之單獨管理運用金錢信託",
+    "指定營運範圍或方法之集合管理運用金錢信託"
+   ],
+   "answer": 2,
+   "explanation": "「指定」表示委託人概括指定營運範圍，受託人在範圍內有運用決定權；「單獨」表示與個別委託人單獨管理運用。兩個條件合起來就是「指定營運範圍或方法之單獨管理運用金錢信託」。",
+   "trap": "最容易誤選 A。「特定」是委託人為具體特定的運用指示，受託人不具運用決定權；「指定」則只是概括指定範圍，受託人仍有運用決定權。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第8條",
+     "law": "信託業法施行細則",
+     "article": "8",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-059",
+   "no": "059",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法，信託業擔任受託人時，可否向受益人或委託人請求報酬？",
+   "options": [
+    "不得請求任何報酬",
+    "受託人係信託業者，得請求報酬",
+    "只有法院判決後才可請求",
+    "只有公益信託才可請求"
+   ],
+   "answer": 1,
+   "explanation": "受託人係信託業或信託行為訂有給付報酬者，得請求報酬；約定報酬依當時情形或因情事變更顯失公平者，法院得因當事人請求增減其數額。",
+   "trap": "最容易誤選 A。「不得享有信託利益」與「得請求報酬」是兩回事，信託業提供專業服務可以收取報酬。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第38條",
+     "law": "信託法",
+     "article": "38",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-060",
+   "no": "060",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "客戶透過特定金錢信託投資境外基金，銀行在訂約前應向客戶清楚說明的費用，下列何者最適當？",
+   "options": [
+    "申購手續費、信託管理費及其他相關費用的收取方式",
+    "分行人事成本",
+    "理專的個人所得",
+    "其他客戶的投資損益"
+   ],
+   "answer": 0,
+   "explanation": "信託契約應記載各項費用的負擔及支付方法，業者也應在訂約前充分說明費用與風險，讓客戶了解實際投資成本。",
+   "trap": "最容易誤選 D。其他客戶的投資資訊屬於他人隱私，不但不必說明，揭露反而違反保密義務。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第19條",
+     "law": "信託業法",
+     "article": "19",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "金融消費者保護法第10條",
+     "law": "金融消費者保護法",
+     "article": "10",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380226"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-061",
+   "no": "061",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "主管機關推動「信託2.0」計畫的核心精神，下列何者最適當？",
+   "options": [
+    "只推動以投資為目的的特定金錢信託",
+    "以客戶需求為中心，發展結合安養、照護、財產管理等多元服務的全方位信託",
+    "取消信託業的受託人義務",
+    "讓信託業保證投資收益"
+   ],
+   "answer": 1,
+   "explanation": "信託2.0計畫鼓勵信託業以客戶需求為核心，發展全方位信託服務，例如結合安養、醫療照護、不動產管理與跨業合作，因應高齡化社會需求。",
+   "trap": "最容易誤選 A。信託2.0正是希望信託業務從偏重投資理財，轉向以財產管理與生活保障為核心。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-062",
+   "no": "062",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金錢信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法，共同信託基金受益證券的型式與轉讓方式為何？",
+   "options": [
+    "無記名式，交付即可轉讓",
+    "須經主管機關核准始得轉讓",
+    "不得轉讓",
+    "記名式，由受益人背書轉讓；但非將受讓人姓名或名稱通知信託業，不得對抗該信託業"
+   ],
+   "answer": 3,
+   "explanation": "共同信託基金受益證券應為記名式，由受益人背書轉讓；非將受讓人姓名或名稱通知信託業，不得對抗該信託業。",
+   "trap": "最容易誤選 A。法律明定為記名式，以便信託業確認受益人身分及分配收益。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第30條",
+     "law": "信託業法",
+     "article": "30",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-063",
+   "no": "063",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "以不動產設立信託時，信託登記應向哪一個機關辦理？",
+   "options": [
+    "地政機關（地政事務所）",
+    "戶政事務所",
+    "國稅局",
+    "法院公證處"
+   ],
+   "answer": 0,
+   "explanation": "不動產屬應登記之財產權，須向不動產所在地的地政機關辦理信託登記，才能對抗第三人；信託業之信託財產為應登記之財產者，亦應依規定為信託登記。",
+   "trap": "最容易誤選 C。國稅局處理稅務申報，但不動產物權登記由地政機關辦理。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第4條",
+     "law": "信託法",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    },
+    {
+     "text": "信託業法第20條",
+     "law": "信託業法",
+     "article": "20",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-064",
+   "no": "064",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "地主將土地交付信託，由受託人依約定辦理資金控管、興建房屋並出售或出租，以達成開發目的。此種信託一般稱為何者？",
+   "options": [
+    "員工持股信託",
+    "有價證券信託",
+    "土地開發信託",
+    "公益信託"
+   ],
+   "answer": 2,
+   "explanation": "土地開發信託以土地為信託財產，由受託人依約定協助辦理開發興建，並控管資金流向，讓地主、建商、出資者的權益更有保障。",
+   "trap": "最容易誤選 D。開發信託以私人利益為目的，並非以公共利益為目的的公益信託。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-065",
+   "no": "065",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "預售屋買方繳交的價金，交付信託業專款專用於興建工程，以降低建商挪用風險。此種安排一般稱為何者？",
+   "options": [
+    "預售屋價金信託（履約保證機制之一）",
+    "不動產投資信託（REITs）",
+    "遺囑信託",
+    "有價證券借貸"
+   ],
+   "answer": 0,
+   "explanation": "預售屋價金信託將買方繳交的價金存入信託專戶，依工程進度撥付或專款專用於興建，是保障預售屋買方的履約保證方式之一。",
+   "trap": "最容易誤選 B。REITs 是向投資人募集資金投資不動產的證券化商品，目的在投資而非保障購屋者。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-066",
+   "no": "066",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "土地為信託財產者，於信託關係存續中，依土地稅法，地價稅的納稅義務人為何者？",
+   "options": [
+    "委託人",
+    "受託人",
+    "受益人",
+    "信託監察人"
+   ],
+   "answer": 1,
+   "explanation": "土地為信託財產者，於信託關係存續中，以受託人為地價稅或田賦之納稅義務人，但應與委託人在同一直轄市或縣（市）轄區內所有之土地合併計算地價總額；房屋為信託財產時，房屋稅的納稅義務人亦為受託人。",
+   "trap": "最容易誤選 A。雖然地價總額要與委託人的土地合併計算，但形式上的納稅義務人仍是受託人。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "土地稅法第3-1條",
+     "law": "土地稅法",
+     "article": "3-1",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340096"
+    },
+    {
+     "text": "房屋稅條例第4條",
+     "law": "房屋稅條例",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340102"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-067",
+   "no": "067",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "旅居國外的林先生將國內出租中的公寓交付信託，由受託人負責收租、繳稅與維修，租金扣除費用後匯給林先生。此種信託屬於下列何者？",
+   "options": [
+    "證券化信託",
+    "不動產處分信託",
+    "不動產管理信託",
+    "預收款信託"
+   ],
+   "answer": 2,
+   "explanation": "委託人將不動產交付受託人進行出租、收租、維修等管理事務，收益交付受益人，屬不動產管理信託。",
+   "trap": "最容易誤選 B。處分信託的目的在於出售不動產；本題重點是持續出租與管理。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-068",
+   "no": "068",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "委託人將房屋交付信託，約定由受託人於一定條件成就時出售房屋，並將價款交付受益人。此種信託稱為何者？",
+   "options": [
+    "共同信託基金",
+    "不動產管理信託",
+    "員工福利儲蓄信託",
+    "不動產處分信託"
+   ],
+   "answer": 3,
+   "explanation": "以出售不動產為主要目的，由受託人依約定時點或條件處分並交付價款的信託，屬不動產處分信託。",
+   "trap": "最容易誤選 B。管理信託重在出租與維護，處分信託重在出售。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-069",
+   "no": "069",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "都市更新案中，實施者將更新案的土地與興建資金交付信託管理。此安排最主要的目的為何？",
+   "options": [
+    "確保資金專款專用，降低工程停擺與資金挪用風險",
+    "讓受託人取得更新後房屋所有權",
+    "免除所有稅負",
+    "讓實施者可以任意調用資金"
+   ],
+   "answer": 0,
+   "explanation": "都市更新涉及多位地主與龐大資金，透過信託控管土地與資金，可確保資金依進度撥付、專款專用，保障地主與投資人權益。",
+   "trap": "最容易誤選 D。信託的功能正是防止資金被任意調用，與 D 的方向相反。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-070",
+   "no": "070",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "土地為信託財產，因信託行為成立而由委託人移轉所有權給受託人時，依土地稅法是否課徵土地增值稅？",
+   "options": [
+    "應課徵土地增值稅",
+    "依土地面積決定",
+    "由受託人選擇是否課徵",
+    "不課徵土地增值稅"
+   ],
+   "answer": 3,
+   "explanation": "土地為信託財產者，於因信託行為成立之委託人與受託人間、受託人變更時新舊受託人間等法定信託關係人間移轉所有權，不課徵土地增值稅；日後受託人將土地出售予第三人時，才依法課徵。",
+   "trap": "最容易誤選 A。信託成立時的移轉只是形式上的所有權移轉，並非真正的買賣，因此不課徵土地增值稅。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "土地稅法第28-3條",
+     "law": "土地稅法",
+     "article": "28-3",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340096"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-071",
+   "no": "071",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "不動產信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "委託人將自有房屋交付信託並辦妥信託登記後，地政機關的登記資料通常會呈現何種狀態？",
+   "options": [
+    "所有權人仍登記為委託人",
+    "所有權人登記為受益人",
+    "所有權人登記為受託人，並註記為信託財產",
+    "不做任何變更"
+   ],
+   "answer": 2,
+   "explanation": "信託成立後，不動產所有權移轉給受託人，登記名義人為受託人，並以信託登記註記該不動產為信託財產，使第三人得以知悉。",
+   "trap": "最容易誤選 B。受益人享有信託利益，但不動產所有權的登記名義人是受託人。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第4條",
+     "law": "信託法",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-072",
+   "no": "072",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "委託人將持有的股票交付信託，約定由受託人出借給證券商，以賺取借券收益。此種信託屬於下列何者？",
+   "options": [
+    "不動產管理信託",
+    "有價證券運用信託",
+    "預收款信託",
+    "公益信託"
+   ],
+   "answer": 1,
+   "explanation": "有價證券運用信託是由受託人依約定運用有價證券，例如出借給借券人以賺取收益，到期後收回證券。",
+   "trap": "最容易誤選 A。本題信託財產是股票，屬有價證券信託範疇，與不動產無關。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-073",
+   "no": "073",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託業法，信託財產為股票時，信託業行使表決權的方式為何？",
+   "options": [
+    "必須與自有財產合併計算，一律投贊成票",
+    "得與其他信託財產及信託業自有財產分別計算，並應依信託契約之約定行使",
+    "一律不得行使表決權",
+    "由發行公司代為行使"
+   ],
+   "answer": 1,
+   "explanation": "信託業之信託財產為股票者，其表決權之行使得與其他信託財產及信託業自有財產分別計算，不適用公司法第181條但書規定；行使表決權應依信託契約之約定。",
+   "trap": "最容易誤選 A。若與自有財產合併計算，信託業可能為自身利益行使表決權，損害受益人。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第20-1條",
+     "law": "信託業法",
+     "article": "20-1",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-074",
+   "no": "074",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法施行細則，信託財產原則上應以何種名義表彰？",
+   "options": [
+    "不必表彰任何名義",
+    "委託人個人名義",
+    "信託業員工個人名義",
+    "信託業之信託財產名義"
+   ],
+   "answer": 3,
+   "explanation": "信託財產應以信託業之信託財產名義表彰；但信託財產運用於國外投資標的時，得依信託業與國外受託保管機構所訂契約約定辦理。",
+   "trap": "最容易誤選 C。以員工個人名義持有會讓信託財產與個人財產混淆，產生挪用與強制執行風險。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法施行細則第3條",
+     "law": "信託業法施行細則",
+     "article": "3",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310028"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-075",
+   "no": "075",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "某上市公司多位董事為穩定經營權，將各自持有的股票交付同一受託人集中管理，並約定由受託人依約定方式統一行使股東權利。此安排最屬於下列何者？",
+   "options": [
+    "股權集中管理的有價證券管理信託",
+    "不動產開發信託",
+    "預售屋價金信託",
+    "共同信託基金"
+   ],
+   "answer": 0,
+   "explanation": "透過有價證券管理信託將股權集中，由受託人依約定統一行使表決權，可達到穩定經營權或家族股權不分散的目的。",
+   "trap": "最容易誤選 D。共同信託基金是向不特定多數人募集資金，與特定股東集中股權的安排不同。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-076",
+   "no": "076",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "委託人將股票交付信託，約定在股價達到一定價格時由受託人出售，並將價款交付受益人。此種信託屬於下列何者？",
+   "options": [
+    "員工持股信託",
+    "有價證券管理信託",
+    "有價證券處分信託",
+    "安養信託"
+   ],
+   "answer": 2,
+   "explanation": "以出售有價證券為主要目的，由受託人於約定條件成就時處分並交付價款，屬有價證券處分信託。",
+   "trap": "最容易誤選 B。管理信託重在保管、收取股利、行使權利；處分信託重在出售。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-077",
+   "no": "077",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "以有價證券設立信託，除股票、公司債券應通知發行公司外，依信託法，還須踐行何種程序才能對抗第三人？",
+   "options": [
+    "刊登報紙公告三日",
+    "向法院辦理公證",
+    "依目的事業主管機關規定，於證券上或其他表彰權利之文件上載明為信託財產",
+    "取得全體股東同意"
+   ],
+   "answer": 2,
+   "explanation": "以有價證券為信託者，非依目的事業主管機關規定於證券上或其他表彰權利之文件上載明為信託財產，不得對抗第三人；以股票或公司債券為信託者，非經通知發行公司，不得對抗該公司。",
+   "trap": "最容易誤選 D。設立信託不需要取得發行公司全體股東同意，法律要求的是載明為信託財產與通知發行公司。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第4條",
+     "law": "信託法",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-078",
+   "no": "078",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "信託業辦理有價證券「保管業務」與「有價證券信託」，最主要的差異為何？",
+   "options": [
+    "保管業務通常不移轉財產權，有價證券信託則將財產權移轉予受託人",
+    "兩者都將財產權移轉給信託業",
+    "保管業務是信託業法第16條的信託業務項目",
+    "有價證券信託不需要訂約"
+   ],
+   "answer": 0,
+   "explanation": "保管業務屬信託業法第17條附屬業務，信託業僅負責保管，財產權仍屬客戶；有價證券信託屬第16條信託業務，財產權移轉給受託人並依信託本旨管理。",
+   "trap": "最容易誤選 C。保管業務列於第17條附屬業務，不是第16條的信託業務項目。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第16條",
+     "law": "信託業法",
+     "article": "16",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    },
+    {
+     "text": "信託業法第17條",
+     "law": "信託業法",
+     "article": "17",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-079",
+   "no": "079",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "有價證券信託",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託業法，信託業擔任有價證券發行簽證人，屬於下列何種業務？",
+   "options": [
+    "不動產信託業務",
+    "附屬業務",
+    "授信業務",
+    "禁止業務"
+   ],
+   "answer": 1,
+   "explanation": "擔任有價證券發行簽證人，是信託業法第17條所列的附屬業務項目之一；其他附屬業務還包括代理有價證券發行、轉讓、登記及股息發放等事項。",
+   "trap": "最容易誤選 C。授信是銀行法所定的放款、保證等業務，信託業不得以信託財產辦理授信。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託業法第17條",
+     "law": "信託業法",
+     "article": "17",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0310027"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-080",
+   "no": "080",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金融資產證券化",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依金融資產證券化條例，將房屋貸款債權等金融資產信託與受託機構，由受託機構以該資產為基礎發行受益證券的金融機構，稱為何者？",
+   "options": [
+    "投資人",
+    "服務機構",
+    "信用評等機構",
+    "創始機構"
+   ],
+   "answer": 3,
+   "explanation": "創始機構是將金融資產信託與受託機構或讓與特殊目的公司，以該資產為基礎發行受益證券或資產基礎證券的金融機構或經主管機關核定之機構。",
+   "trap": "最容易誤選 B。服務機構負責收取債權本息等管理事務，不一定是提供資產的一方。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "金融資產證券化條例第4條",
+     "law": "金融資產證券化條例",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380122"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-081",
+   "no": "081",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金融資產證券化",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "金融資產證券化透過信託或特殊目的公司持有資產，最主要的法律效果之一為何？",
+   "options": [
+    "保證投資人不會虧損",
+    "破產隔離，使證券化資產不受創始機構破產影響",
+    "讓創始機構可以隨時取回資產",
+    "免除受託機構的所有義務"
+   ],
+   "answer": 1,
+   "explanation": "證券化資產移轉給受託機構或特殊目的公司後，與創始機構的財產分離，創始機構發生財務危機時，投資人的權益仍以資產池為基礎受到保障，稱為破產隔離。",
+   "trap": "最容易誤選 A。破產隔離只是隔離創始機構的風險，資產池本身的違約風險仍由投資人承擔。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-082",
+   "no": "082",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金融資產證券化",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "證券化商品將受益證券分為優先順位與次順位，由次順位先承擔損失，以提升優先順位證券的信用品質。此種方式屬於下列何者？",
+   "options": [
+    "利率交換",
+    "外部信用增強",
+    "信用評等",
+    "內部信用增強"
+   ],
+   "answer": 3,
+   "explanation": "透過證券結構本身（如順位分層、超額擔保、現金準備）提高信用品質，屬內部信用增強；由第三人提供保證、信用狀等，則屬外部信用增強。",
+   "trap": "最容易誤選 B。外部信用增強須由交易結構以外的第三方提供，本題是在證券內部切分順位。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-083",
+   "no": "083",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金融資產證券化",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依不動產證券化條例，「先向投資人募集資金，再投資不動產、不動產相關權利等標的」而成立的信託，稱為何者？",
+   "options": [
+    "不動產投資信託（REITs）",
+    "不動產資產信託（REATs）",
+    "預售屋價金信託",
+    "不動產管理信託"
+   ],
+   "answer": 0,
+   "explanation": "不動產投資信託是向不特定人募集發行或向特定人私募交付受益證券，以投資不動產、不動產相關權利、不動產相關有價證券等而成立的信託，屬「先募資、後投資」。",
+   "trap": "最容易誤選 B。不動產資產信託是委託人「先移轉不動產」給受託機構，再由受託機構發行受益證券，屬「先有資產、後發證券」。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "不動產證券化條例第4條",
+     "law": "不動產證券化條例",
+     "article": "4",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380169"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-084",
+   "no": "084",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金融資產證券化",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "對創始機構而言，辦理金融資產證券化最主要的效益為何？",
+   "options": [
+    "增加對同一借款人的放款集中度",
+    "永久免除所有稅負",
+    "將缺乏流動性的資產轉換為資金，提高資產流動性並分散風險",
+    "讓創始機構不必再管理任何業務"
+   ],
+   "answer": 2,
+   "explanation": "證券化可把房貸、車貸等長期且不易出售的資產，轉為可在市場流通的證券並取得資金，提高流動性、改善資產負債結構並分散風險。",
+   "trap": "最容易誤選 A。證券化通常是降低而不是提高風險集中度。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-085",
+   "no": "085",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金融資產證券化",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "某證券化商品的資產池發生部分債權違約。在一般順位分層設計下，損失通常會如何分配？",
+   "options": [
+    "由次順位證券先承擔，優先順位證券較晚受影響",
+    "由優先順位證券先承擔",
+    "所有順位平均承擔",
+    "由創始機構全額賠償"
+   ],
+   "answer": 0,
+   "explanation": "順位分層設計下，現金流量先支付優先順位，損失則由次順位先吸收，因此次順位風險較高、收益率也較高。",
+   "trap": "最容易誤選 D。在破產隔離的設計下，創始機構通常不負擔資產池損失的保證責任。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-086",
+   "no": "086",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "金融資產證券化",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "金融資產證券化中，負責向債務人收取本金、利息並處理催收等事務的機構，一般稱為何者？",
+   "options": [
+    "信用評等機構",
+    "服務機構",
+    "承銷商",
+    "證券交易所"
+   ],
+   "answer": 1,
+   "explanation": "服務機構受託處理資產池的收款、催收與相關管理事務，實務上常由創始機構擔任，因為它最熟悉原債務人。",
+   "trap": "最容易誤選 C。承銷商負責將證券銷售給投資人，不負責後續收取債權本息。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-087",
+   "no": "087",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "保管銀行業務",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "證券投資信託基金的保管機構，最主要的職責為何？",
+   "options": [
+    "負責向投資人推銷基金",
+    "決定基金的投資標的",
+    "保證基金淨值不下跌",
+    "保管基金資產，並依證券投資信託事業的指示辦理交割與資金收付"
+   ],
+   "answer": 3,
+   "explanation": "基金採經理與保管分離：投信負責投資決策，保管機構負責保管基金資產、辦理交割與資金收付，並發揮監督功能。",
+   "trap": "最容易誤選 B。投資決策屬投信的職權，保管機構只依指示辦理並監督是否符合規範。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-088",
+   "no": "088",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "保管銀行業務",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "外國機構投資人投資臺灣證券市場時，通常委託國內銀行辦理有價證券保管、交割、結匯與申報等事務。此業務一般稱為何者？",
+   "options": [
+    "員工持股信託",
+    "不動產開發信託",
+    "保管銀行業務（保管機構業務）",
+    "預收款信託"
+   ],
+   "answer": 2,
+   "explanation": "境外投資人須委任國內保管機構辦理證券保管、款券交割、資金匯出入及相關申報，這是保管銀行的重要業務。",
+   "trap": "最容易誤選 A。員工持股信託的對象是本國企業員工，與外國投資人來台投資無關。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-089",
+   "no": "089",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "保管銀行業務",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "保管銀行在辦理基金交割時，發現投信下達的運用指示明顯違反法令或基金契約。保管銀行最適當的做法為何？",
+   "options": [
+    "照常執行，因為只負責保管",
+    "依規定拒絕或暫緩執行，並通知或報告相關單位",
+    "自行改投其他標的",
+    "私下告知其他投資人提早贖回"
+   ],
+   "answer": 1,
+   "explanation": "保管機構除了保管資產，也負有監督功能；發現經理公司指示違反法令或契約時，應依規定處理並通知或報告，以保障受益人權益。",
+   "trap": "最容易誤選 C。保管銀行不具投資決策權，自行改投其他標的反而越權；D 則洩漏資訊、違反公平原則。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-090",
+   "no": "090",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "保管銀行業務",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "我國有價證券集中保管與帳簿劃撥的機構為何？",
+   "options": [
+    "證券櫃檯買賣中心",
+    "臺灣證券交易所",
+    "臺灣集中保管結算所",
+    "中央存款保險公司"
+   ],
+   "answer": 2,
+   "explanation": "臺灣集中保管結算所辦理有價證券集中保管、帳簿劃撥與結算交割等業務，投資人的股票多以無實體方式登錄於集保帳戶。",
+   "trap": "最容易誤選 B。證券交易所負責上市證券交易市場，集中保管則由集保結算所辦理。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-091",
+   "no": "091",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "保管銀行業務",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "投資人委託投信或投顧事業辦理「全權委託投資」時，委託投資資產原則上如何保管？",
+   "options": [
+    "交由保管機構保管，受任人僅就資產的運用有決定權",
+    "交由受任人（投信或投顧）自行保管",
+    "由投資人自行在家保管",
+    "交由證券交易所保管"
+   ],
+   "answer": 0,
+   "explanation": "全權委託投資同樣採「運用與保管分離」：委託投資資產交由保管機構保管，受任人只負責投資決策，避免受任人挪用資產。",
+   "trap": "最容易誤選 B。受任人若同時保管與運用資產，將失去制衡設計，提高挪用風險。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-092",
+   "no": "092",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "保管銀行業務",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "保管銀行辦理證券交割時，採「款券同步交割（DVP）」機制，主要目的為何？",
+   "options": [
+    "讓投資人不必付款",
+    "讓交割時間延長",
+    "免除所有交易成本",
+    "降低一方已交付、另一方未交付的交割風險"
+   ],
+   "answer": 3,
+   "explanation": "款券同步交割讓資金與證券在同一時點互相交付，避免一方先交付後對方違約的風險，是保管交割作業的重要風險控管。",
+   "trap": "最容易誤選 A。DVP 是同時交付款項與證券，不是免除付款義務。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-093",
+   "no": "093",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "依信託法，公益信託的設立及其受託人，應經何者許可？",
+   "options": [
+    "目的事業主管機關",
+    "法院",
+    "委託人的全體繼承人",
+    "證券交易所"
+   ],
+   "answer": 0,
+   "explanation": "公益信託之設立及其受託人，應經目的事業主管機關許可，許可申請由受託人為之；成立後也由目的事業主管機關監督。",
+   "trap": "最容易誤選 B。法院監督的是一般民事信託；公益信託與營業信託不由法院監督。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第70條",
+     "law": "信託法",
+     "article": "70",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    },
+    {
+     "text": "信託法第72條",
+     "law": "信託法",
+     "article": "72",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-094",
+   "no": "094",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託法，關於公益信託是否應設置信託監察人，下列何者正確？",
+   "options": [
+    "只有財產超過一億元時才需設置",
+    "公益信託不得設置信託監察人",
+    "由受託人自行決定是否設置",
+    "公益信託應置信託監察人"
+   ],
+   "answer": 3,
+   "explanation": "信託法明定公益信託「應」置信託監察人；私益信託則是在受益人不特定、尚未存在或為保護受益人必要時，由法院選任，或依信託行為約定設置。",
+   "trap": "最容易誤選 C。公益信託的受益對象為不特定大眾，無法自行監督受託人，因此法律強制設置信託監察人。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第75條",
+     "law": "信託法",
+     "article": "75",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-095",
+   "no": "095",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託法，下列哪一類信託由法院監督？",
+   "options": [
+    "營業信託",
+    "公益信託",
+    "營業信託及公益信託以外的信託（例如個人間的民事信託）",
+    "所有信託皆由法院監督"
+   ],
+   "answer": 2,
+   "explanation": "信託除營業信託及公益信託外，由法院監督。營業信託由金融主管機關監理，公益信託由目的事業主管機關監督。",
+   "trap": "最容易誤選 D。營業信託與公益信託另有主管機關監督，不由法院監督。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第60條",
+     "law": "信託法",
+     "article": "60",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-096",
+   "no": "096",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "王老先生以遺囑成立信託並指定其友人為受託人，但王老先生過世後，該友人表示拒絕接任。遺囑對此並無其他訂定。依信託法應如何處理？",
+   "options": [
+    "信託當然無效",
+    "利害關係人或檢察官得聲請法院選任受託人",
+    "由王老先生的債權人擔任受託人",
+    "由信託財產自動歸國庫"
+   ],
+   "answer": 1,
+   "explanation": "遺囑指定之受託人拒絕或不能接受信託時，利害關係人或檢察官得聲請法院選任受託人；但遺囑另有訂定者，不在此限。",
+   "trap": "最容易誤選 A。受託人拒絕接任不會使遺囑信託當然無效，法律提供選任新受託人的機制以實現遺囑人意願。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第46條",
+     "law": "信託法",
+     "article": "46",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-097",
+   "no": "097",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "易混淆規定",
+   "sourceType": "original",
+   "stem": "依信託法，法人為增進公共利益，得經決議對外宣言自為委託人及受託人，並邀公眾加入為委託人。此種信託於對公眾宣言前，應經何者許可？",
+   "options": [
+    "不須任何許可",
+    "全體股東",
+    "法院",
+    "目的事業主管機關"
+   ],
+   "answer": 3,
+   "explanation": "此即「宣言信託」，僅限法人為增進公共利益時採用，且於對公眾宣言前應經目的事業主管機關許可。",
+   "trap": "最容易誤選 A。宣言信託由同一法人兼任委託人與受託人，風險較高，因此法律要求事前許可。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第71條",
+     "law": "信託法",
+     "article": "71",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-098",
+   "no": "098",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "林媽媽擔心日後失智時財產遭不當使用，想及早規劃。下列哪一種組合最能兼顧「身上照顧」與「財產管理」？",
+   "options": [
+    "把所有財產換成現金藏在家中",
+    "將存摺、印鑑交給鄰居保管",
+    "意定監護契約搭配安養信託",
+    "只口頭交代子女照顧"
+   ],
+   "answer": 2,
+   "explanation": "意定監護讓本人在意思能力尚健全時，事先約定未來的監護人；安養信託則讓財產由受託人專款專用於本人照護。兩者搭配，可兼顧人身照顧與財產安全。",
+   "trap": "最容易誤選 B。把存摺、印鑑交給他人保管缺乏法律保障與監督機制，容易發生挪用。",
+   "explanationLabel": "編寫解析",
+   "status": "active"
+  },
+  {
+   "id": "TRU-O-099",
+   "no": "099",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "情境判斷",
+   "sourceType": "original",
+   "stem": "信託業受理新客戶辦理信託業務時，發現客戶提供的資金來源說明前後矛盾，且拒絕提供佐證文件。信託業最適當的做法為何？",
+   "options": [
+    "依確認客戶身分及防制洗錢程序加強審查，必要時婉拒受理並依規定申報",
+    "為爭取業績，直接受理",
+    "請客戶改用他人名義申請",
+    "協助客戶分散金額以避開申報"
+   ],
+   "answer": 0,
+   "explanation": "信託業同屬洗錢防制法規範的金融機構，應落實確認客戶身分；對資金來源不明、拒絕提供資料者，應加強審查，必要時婉拒並依規定申報疑似洗錢交易。",
+   "trap": "最容易誤選 D。協助客戶拆分交易以規避申報，本身就是嚴重的違規甚至犯罪行為。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "洗錢防制法第13條",
+     "law": "洗錢防制法",
+     "article": "13",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380131"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  },
+  {
+   "id": "TRU-O-100",
+   "no": "100",
+   "subject": "trust",
+   "part": "practice",
+   "chapter": "其他相關信託實務",
+   "qtype": "基礎觀念",
+   "sourceType": "original",
+   "stem": "信託存續中受託人變更時，依信託法，信託財產如何移轉於新受託人？",
+   "options": [
+    "須等新受託人另行訂立買賣契約",
+    "視為於原受託人任務終了時，移轉於新受託人",
+    "先歸屬於委託人，再由委託人移轉",
+    "先由法院保管一年"
+   ],
+   "answer": 1,
+   "explanation": "受託人變更時，信託財產視為於原受託人任務終了時移轉於新受託人；共同受託人中之一人任務終了時，信託財產歸屬於其他受託人。原受託人並應作成結算書及報告書移交。",
+   "trap": "最容易誤選 C。信託財產不會先回到委託人手中，以確保信託持續運作。",
+   "explanationLabel": "編寫解析",
+   "status": "active",
+   "legalBasis": [
+    {
+     "text": "信託法第47條",
+     "law": "信託法",
+     "article": "47",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    },
+    {
+     "text": "信託法第50條",
+     "law": "信託法",
+     "article": "50",
+     "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020024"
+    }
+   ],
+   "checkedDate": "2026-11-27"
+  }
+ ]
+}

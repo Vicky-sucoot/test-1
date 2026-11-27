@@ -1,0 +1,135 @@
+# 金融證照刷題站
+
+繁體中文、手機優先的 PWA 刷題 App，可加入 iPhone 主畫面並離線使用。涵蓋三科：
+
+- 金融市場常識與職業道德（分「金融市場常識」「職業道德」兩個練習區）
+- 信託業業務人員信託業務專業測驗（一般測驗）
+- 人身保險業務員資格測驗
+
+內建三科各 100 題原創模擬題（共 300 題），每題附白話詳解與易誤選說明；涉及法規的題目附條文連結與查核日期。官方題的收錄狀況見 [OFFICIAL_SOURCES.md](OFFICIAL_SOURCES.md)。
+
+## 功能
+
+- **首頁**：三科入口與練習進度、「繼續上次進度」、「重練錯題」（顯示待重練總題數）、離線準備狀態、加入主畫面教學。
+- **分類練習**：可依練習區、章節、題目來源、歷屆期別篩選，也可只練未做過的題目。送出答案後留在原題看詳解，按「下一題」才換題；最後一題的按鈕改為「查看練習結果」。
+- **錯題本與收藏**：
+  - 各科獨立。練習答錯立即加入；測驗類的錯題在交卷後加入。
+  - 重練答對一次即移出，並顯示「已從錯題本移出」；歷史作答與累計答錯次數會保留，之後再答錯會自動加回。
+- **正式模擬考**：
+  - 依官方簡章設定題數、時間、配分與合格規則；考前顯示規則、版本與官方來源。
+  - 支援倒數、跳題、標記、暫存續考、手動交卷，時間到自動交卷。
+  - 剩餘時間以實際截止時間計算；重新開啟時若已到期，會自動交卷。
+  - 題量不足時，顯示實際可用題數，並提供單節模擬與短測驗。
+- **短測驗**：自訂題數與時間限制，同一回不重複抽題。
+- **成績與紀錄**：得分或正確率、用時、各章節表現、逐題作答與詳解、各科統計。
+- **題庫匯入**：
+  - JSON／CSV 格式，只存在本機的 IndexedDB，不上傳。
+  - 支援官方題的期別、版本、原題號，以及法規修訂題的「當期官方答案／現行規定說明」。
+  - 待審題不會進入練習與模擬考。
+- **離線與更新**：Service Worker 預先快取全部檔案與題庫，可離線冷啟動。App 或題庫更新時會提示重新載入，作答紀錄保留。
+
+## 啟動
+
+不需要安裝任何套件（Node 18 以上）：
+
+```bash
+npm start
+```
+
+開啟 http://localhost:8080/ 。站點檔案都在 `docs/`，是純靜態網站，沒有建置步驟。
+
+## 題庫
+
+| 檔案 | 說明 |
+|---|---|
+| `bank-src/*.txt` | 原創題人工撰寫原稿（格式說明見 `tools/build-bank.mjs` 開頭） |
+| `docs/data/banks/*-original.json` | 獨立題庫資料檔（App 實際載入） |
+| `docs/data/catalog.json` | 科目、章節、考試規則、官方來源與版本 |
+| `docs/samples/import-sample.json`、`.csv` | 匯入格式範例 |
+
+修改原稿後，用下面的指令重建題庫並更新 Service Worker 快取清單：
+
+```bash
+npm run build
+```
+
+### 題庫驗證
+
+```bash
+npm run validate
+```
+
+驗證內容：
+
+- 三科各 100 題可使用的原創題，編號 001–100 連續。
+- ID 不重複，選項完整不重複，正解對應到選項。
+- 詳解、易誤選說明、「編寫解析」標示、來源與章節欄位齊全。
+- 有法規依據的題目附查核日期。
+- 題幹高度相似的重複題會提出提醒。
+- 標為 `"status": "pending"` 的待審題另外列出，不計入 100 題。
+
+驗證準備匯入的檔案：
+
+```bash
+node tools/validate-bank.mjs my-bank.json
+```
+
+```bash
+node tools/validate-bank.mjs my-bank.csv ethics official_bank
+```
+
+### 匯入格式（JSON）
+
+```json
+{
+  "format": "fin-quiz-bank/v1",
+  "bank": { "id": "trust-63", "subject": "trust", "sourceType": "official_past", "title": "第63期", "period": "第63期", "sourceUrl": "https://..." },
+  "questions": [
+    { "id": "63-law-01", "originalNo": "1", "part": "law", "chapter": "信託法", "stem": "…", "options": ["…","…","…","…"], "answer": "A",
+      "explanation": "…", "legalBasis": ["信託法第2條"], "checkedDate": "2026-11-27",
+      "currentRule": { "note": "現行規定說明", "currentAnswer": "C", "basis": "官方依據", "checkedDate": "2026-11-27" } }
+  ]
+}
+```
+
+欄位說明：
+
+- `subject`：`ethics`、`trust` 或 `life`。
+- `sourceType`：`official_bank`（官方公開題庫）、`official_past`（官方歷屆試題）或 `original`（原創模擬題）。
+- `part`：ethics 為 `market`／`ethics`；trust 與 life 為 `law`／`practice`。
+- `answer`：可填字母或 1 起算的數字。
+- 有 `currentRule` 的題目，會同時顯示當期官方答案與現行規定，並排除於現行模擬考。
+
+官方公開題庫可以在 `bank` 加上 `version`、`effectiveFrom`、`effectiveTo`，App 會依使用者設定的應考日期選擇適用版本。
+
+## 測試
+
+```bash
+npm test
+```
+
+以 Playwright（Chromium，iPhone 13 尺寸）跑 11 項端對端驗收，涵蓋：首次載入、篩選、手動換題、錯題流程、各科模擬考與到期自動交卷、短測驗、匯入，以及離線冷啟動後的刷題、續考、交卷與紀錄。
+
+對已部署的網址測試：
+
+```bash
+BASE_URL=https://<網址>/ npm test
+```
+
+## 部署（GitHub Pages）
+
+`docs/` 是完整的靜態站，所有路徑都是相對路徑，可放在任何子路徑下。
+
+**方式 A：從分支部署（最簡單）**
+
+1. 到 GitHub 倉庫 → Settings → Pages。
+2. Source 選「Deploy from a branch」。
+3. Branch 選本專案所在分支，資料夾選 `/docs`，按 Save。
+4. 約 1 分鐘後，網址為 `https://<帳號>.github.io/<倉庫>/`（HTTPS）。
+
+**方式 B：GitHub Actions**
+
+1. Settings → Pages → Source 選「GitHub Actions」。
+2. 合併到 `main` 或手動執行 `.github/workflows/pages.yml`，會先建置、驗證題庫再部署。
+
+其他靜態主機（Netlify、Cloudflare Pages、Vercel）把發布目錄設為 `docs`、不需要建置指令即可。Service Worker 必須在 HTTPS 下才會運作。

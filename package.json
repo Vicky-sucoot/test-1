@@ -1,0 +1,15 @@
+{
+  "name": "fin-quiz-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "金融證照刷題站：繁體中文、手機優先、可離線的金融證照刷題 PWA",
+  "type": "module",
+  "scripts": {
+    "build:bank": "node tools/build-bank.mjs",
+    "validate": "node tools/validate-bank.mjs",
+    "build": "node tools/build-bank.mjs && node tools/validate-bank.mjs && node tools/gen-sw-manifest.mjs",
+    "start": "node tools/serve.mjs",
+    "test": "node tests/e2e.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

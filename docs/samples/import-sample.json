@@ -1,0 +1,58 @@
+{
+  "format": "fin-quiz-bank/v1",
+  "bank": {
+    "id": "trust-past-sample",
+    "subject": "trust",
+    "sourceType": "official_past",
+    "title": "【格式範例】信託業務專業測驗 歷屆試題（示意內容，非官方原題）",
+    "period": "第63期",
+    "sourceUrl": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=463",
+    "note": "本檔僅示範欄位格式。請自行由官方網址下載試題，確認有權使用後整理成此格式再匯入；資料只會存在你的裝置。"
+  },
+  "questions": [
+    {
+      "id": "63-law-01",
+      "originalNo": "1",
+      "subjectPart": "信託法規",
+      "part": "law",
+      "chapter": "信託法",
+      "stem": "（示意）依信託法，信託除法律另有規定外，應以何種方式為之？",
+      "options": ["契約或遺囑", "口頭約定", "法院裁定", "主管機關許可"],
+      "answer": "A",
+      "explanation": "（示意）信託原則上以契約或遺囑為之。",
+      "explanationLabel": "編寫解析",
+      "legalBasis": ["信託法第2條"],
+      "checkedDate": "2026-11-27"
+    },
+    {
+      "id": "63-law-02",
+      "originalNo": "2",
+      "subjectPart": "信託法規",
+      "part": "law",
+      "chapter": "信託業法",
+      "stem": "（示意）某舊題依當時法規答案為 (B)，但法規修訂後已不適用。",
+      "options": ["選項一", "選項二", "選項三", "選項四"],
+      "answer": "B",
+      "officialAnswer": "B",
+      "explanation": "（示意）當期依舊法規作答。",
+      "currentRule": {
+        "note": "（示意）法規修訂後，依現行規定應選 (C)。",
+        "currentAnswer": "C",
+        "basis": "（示意）某法第X條（民國XX年修正）",
+        "checkedDate": "2026-11-27"
+      }
+    },
+    {
+      "id": "63-prac-01",
+      "originalNo": "1",
+      "subjectPart": "信託實務",
+      "part": "practice",
+      "chapter": "金錢信託",
+      "stem": "（示意）答案有疑義、尚待核對的題目可標為待審。",
+      "options": ["甲", "乙", "丙", "丁"],
+      "answer": "C",
+      "status": "pending",
+      "reviewNote": "（示意）官方答案與現行規定待核對"
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+#!/usr/bin/env node
+// 端對端驗收測試（Chromium + iPhone 13 尺寸模擬）
+//   node tests/e2e.mjs            使用本機伺服器
+//   BASE_URL=https://... node tests/e2e.mjs   對已部署網址測試
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+let server = null;
+let BASE = process.env.BASE_URL;
+if (!BASE) {
+  const { startServer } = await import(join(root, 'tools/serve.mjs'));
+  server = await startServer(8765);
+  BASE = 'http://localhost:8765/';
+}
+const results = [];
+async function check(name, fn) {
+  try { await fn(); results.push(['✓', name]); console.log(`✓ ${name}`); }
+  catch (e) {
+    results.push(['✗', name, e.message]); console.log(`✗ ${name}\n    ${e.message.split('\n')[0]}`); if (process.env.DEBUG) console.log(e.stack);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fail-${results.length}.png`, fullPage: true }).catch(() => {});
+  }
+}
+function assert(c, m) { if (!c) throw new Error(m); }
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'zh-TW' });
+const page = await ctx.newPage();
+page.on('dialog', (d) => d.accept());
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+async function nav(hash) { await page.goto(BASE + 'about-blank-not-exist'.slice(0, 0) + '#/blank'); await page.goto(BASE + hash); }
+async function examNext(p = page) {
+  const before = await p.getAttribute('article.question', 'data-qid');
+  await p.click('[data-testid="exam-next"]');
+  await p.waitForFunction((b) => document.querySelector('article.question')?.dataset.qid !== b, before);
+}
+async function examAnswer(p = page) {
+  const qid = await p.getAttribute('article.question', 'data-qid');
+  const a = await p.evaluate((id) => window.__finQuiz.S.q.get(id).answer, qid);
+  await p.click(`.opt[data-i="${a}"]`);
+  await p.waitForSelector(`.opt.selected[data-i="${a}"]`);
+}
+const answerOf = (qid) => page.evaluate((id) => window.__finQuiz.S.q.get(id).answer, qid);
+const curQid = () => page.getAttribute('article.question', 'data-qid');
+const wrongTotal = async () => { await nav('#/'); await page.waitForSelector('[data-testid="wrong-total"]'); return Number(await page.textContent('[data-testid="wrong-total"]')); };
+async function answer(correct) {
+  const qid = await curQid();
+  const a = await answerOf(qid);
+  const n = await page.locator('.opt').count();
+  const pick = correct ? a : (a + 1) % n;
+  await page.click(`.opt[data-i="${pick}"]`);
+  return qid;
+}
+
+await check('公開站首次載入：標題、三科入口與「離線使用已準備完成」', async () => {
+  await page.goto(BASE);
+  await page.waitForSelector('.subject-card');
+  assert((await page.title()) === '金融證照刷題站', '標題不符');
+  assert((await page.locator('.subject-card').count()) === 3, '科目入口不是 3 個');
+  await page.waitForSelector('.offline.ok', { timeout: 20000 });
+  const manifest = await page.getAttribute('link[rel=manifest]', 'href');
+  const m = await (await page.request.get(new URL(manifest, BASE).href)).json();
+  assert(m.name === '金融證照刷題站' && m.short_name === '金融證照刷題站', 'manifest 名稱不符');
+  assert(await page.getAttribute('meta[name="apple-mobile-web-app-title"]', 'content') === '金融證照刷題站', 'iOS 主畫面名稱不符');
+});
+
+await check('分類練習：依練習區、來源、章節篩選題數正確', async () => {
+  await page.click('[data-subject="ethics"]');
+  await page.waitForSelector('#practice-form');
+  await page.check('input[name=part][value=ethics]', { force: true });
+  await page.selectOption('select[name=source]', 'original');
+  assert(await page.textContent('#avail') === '50', '職業道德原創題應為 50');
+  await page.selectOption('select[name=chapter]', '保密原則');
+  assert(await page.textContent('#avail') === '7', '保密原則應為 7 題');
+  await page.selectOption('select[name=source]', 'official_bank');
+  assert(await page.textContent('#avail') === '0', '未匯入官方題時應為 0');
+});
+
+let firstWrongQid = null;
+await check('手動換題：送出後留在原題顯示詳解，最後一題按鈕為「查看練習結果」', async () => {
+  await nav('#/subject/ethics');
+  await page.waitForSelector('#practice-form');
+  await page.selectOption('select[name=count]', '10');
+  await page.click('[data-testid="start-practice"]');
+  await page.waitForSelector('article.question');
+  for (let i = 0; i < 10; i++) {
+    const before = await page.textContent('[data-testid="q-index"]');
+    const qid = await answer(i !== 0);
+    if (i === 0) firstWrongQid = qid;
+    await page.click('[data-testid="submit"]');
+    await page.waitForSelector('[data-testid="explain"]');
+    assert(await page.textContent('[data-testid="q-index"]') === before, '送出後不應自動換題');
+    assert((await curQid()) === qid, '題目已被更換');
+    assert(await page.locator('.explain .label').first().textContent() === '編寫解析', '缺少「編寫解析」標示');
+    const label = await page.textContent('[data-testid="next"]');
+    assert(label === (i === 9 ? '查看練習結果' : '下一題'), `第${i + 1}題按鈕文字為 ${label}`);
+    await page.click('[data-testid="next"]');
+    if (i < 9) await page.waitForSelector('[data-testid="submit"]');
+  }
+  await page.waitForSelector('[data-testid="accuracy"]');
+  assert(await page.textContent('[data-testid="accuracy"]') === '90%', '正確率應為 90%');
+  assert(await page.locator('[data-testid="review-item"]').count() === 10, '作答紀錄應有 10 題');
+});
+
+await check('錯題流程：答錯 → 首頁待重練 +1 → 重練答對移出 → 再答錯加回 → 重新開啟仍正確', async () => {
+  assert(await wrongTotal() === 1, '答錯後首頁待重練應為 1');
+  await page.click('[data-testid="wrong-shortcut"]');
+  await page.waitForSelector('[data-testid="wrong-subject-ethics"]');
+  assert((await page.textContent('[data-testid="wrong-subject-ethics"]')).includes('1 題'), '科目錯題數不符');
+  await page.click('[data-testid="wrong-subject-ethics"]');
+  await page.click('[data-testid="retrain-all"]');
+  await page.waitForSelector('article.question');
+  assert((await curQid()) === firstWrongQid, '重練題目不是錯題');
+  await answer(true);
+  await page.click('[data-testid="submit"]');
+  await page.waitForSelector('[data-testid="removed-notice"]');
+  assert((await page.textContent('[data-testid="removed-notice"]')).includes('已從錯題本移出'), '缺少移出提示');
+  await page.click('[data-testid="next"]');
+  await page.waitForSelector('[data-testid="accuracy"]');
+  assert(await wrongTotal() === 0, '重練答對後應為 0');
+  await page.click('[data-testid="wrong-shortcut"]');
+  await page.waitForSelector('[data-testid="no-wrong"]');
+  assert((await page.textContent('[data-testid="no-wrong"]')) === '目前沒有待重練的錯題', '空錯題本提示不符');
+  // 日後再次答錯 → 自動加回
+  const sid = await page.evaluate(async (qid) => {
+    const db = window.__finQuiz.db; const id = 'e2e-' + Date.now();
+    await db.put('sessions', { id, kind: 'practice', mode: 'normal', subject: 'ethics', title: '測試再答錯', qids: [qid], index: 0, answers: {}, createdAt: Date.now(), elapsedMs: 0, status: 'active' });
+    return id;
+  }, firstWrongQid);
+  await page.goto(BASE + '#/practice/' + sid);
+  await page.waitForSelector('article.question');
+  await answer(false);
+  await page.click('[data-testid="submit"]');
+  await page.waitForSelector('[data-testid="explain"]');
+  assert(await wrongTotal() === 1, '再答錯後應加回為 1');
+  await page.reload();
+  assert(await wrongTotal() === 1, '重新開啟後狀態應保持 1');
+  const st = await page.evaluate((id) => window.__finQuiz.S.stats.get(id), firstWrongQid);
+  assert(st.wrongCount === 2 && st.attempts === 3, `累計答錯/作答次數不符：${st.wrongCount}/${st.attempts}`);
+});
+
+await check('金融常識正式模擬考：規則與來源、跳題、標記、暫存續考、手動交卷、成績與詳解', async () => {
+  await page.goto(BASE + '#/exam-intro/ethics');
+  await page.waitForSelector('[data-testid="start-mock"]');
+  const intro = await page.textContent('main');
+  assert(intro.includes('100題') && intro.includes('60分鐘') && intro.includes('70分'), '未顯示官方規則');
+  assert(intro.includes('116年1月1日起適用更新版'), '未顯示題庫版本');
+  await page.click('[data-testid="start-mock"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  const c1 = await page.textContent('[data-countdown]');
+  assert(/^(60:00|59:5\d)$/.test(c1), `倒數起始值異常：${c1}`);
+  for (let i = 0; i < 3; i++) { await examAnswer(); await examNext(); }
+  await page.click('[data-testid="flag"]');
+  await page.waitForSelector('.tag.flag');
+  await page.click('[data-testid="grid-toggle"]');
+  await page.waitForSelector('[data-testid="grid"]');
+  await page.click('.grid-nums .g >> nth=50');
+  await page.waitForSelector('[data-testid="grid"]', { state: 'detached' });
+  assert((await page.textContent('.exam-sub')).includes('51 / 100'), '跳題失敗');
+  // 暫存續考
+  await page.goto(BASE + '#/');
+  await page.waitForSelector('[data-testid="continue"]');
+  await page.click('[data-testid="continue"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  assert((await page.textContent('.exam-sub')).includes('已答 3・標記 1'), '續考後作答或標記遺失');
+  await page.click('[data-testid="submit-exam"]');
+  await page.waitForSelector('[data-testid="score"]');
+  assert(await page.textContent('[data-testid="score"]') === '3', '成績應為 3 分');
+  assert((await page.textContent('[data-testid="verdict"]')).includes('未合格'), '合格判定不符');
+  assert(await page.locator('[data-testid="review-item"]').count() === 100, '應列出 100 題詳解');
+});
+
+await check('信託正式模擬考：題量不足時顯示實際可用題數，提供單節模擬與短測驗；倒數到期自動交卷', async () => {
+  await page.goto(BASE + '#/exam-intro/trust');
+  await page.waitForSelector('[data-testid="mock-insufficient"]');
+  assert((await page.textContent('main')).includes('80'), '未顯示所需題數');
+  assert(await page.locator('[data-testid="goto-short"]').count() === 1, '缺少短測驗入口');
+  await page.click('[data-testid="start-single-law"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  // 把截止時間改成 3 秒後，停留在頁面上等待倒數歸零
+  const sid = page.url().split('/').pop();
+  await page.evaluate(async (id) => { const db = window.__finQuiz.db; const s = await db.get('sessions', id); s.sections[0].deadline = Date.now() + 3000; await db.put('sessions', s); }, sid);
+  await page.reload();
+  await page.waitForSelector('[data-testid="score"]', { timeout: 10000 });
+  assert((await page.textContent('main')).includes('時間到自動交卷'), '未標示自動交卷');
+});
+
+await check('人身保險單節模擬：關閉期間到期，重新開啟時自動交卷', async () => {
+  await page.goto(BASE + '#/exam-intro/life');
+  await page.waitForSelector('[data-testid="start-single-practice"]');
+  await page.click('[data-testid="start-single-practice"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  await examAnswer();
+  const sid = page.url().split('/').pop();
+  await page.evaluate(async (id) => { const db = window.__finQuiz.db; const s = await db.get('sessions', id); s.sections[0].deadline = Date.now() - 1000; await db.put('sessions', s); }, sid);
+  await page.goto('about:blank');
+  await page.goto(BASE + '#/records');
+  await page.waitForSelector('[data-testid="record-item"]');
+  const st = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
+  assert(st.status === 'done' && st.sections[0].auto === true, '到期未自動交卷');
+  assert(st.result.sections[0].score === 2, `得分應為 2（保險實務每題2分），實際 ${st.result.sections[0].score}`);
+});
+
+await check('短測驗：自訂題數、同一回不重複抽題、交卷後錯題加入錯題本', async () => {
+  const before = await wrongTotal();
+  await page.goto(BASE + '#/subject/trust');
+  await page.waitForSelector('#short-form');
+  await page.fill('[data-testid="short-count"]', '8');
+  await page.click('[data-testid="start-short"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  const sid = page.url().split('/').pop();
+  const s = await page.evaluate((id) => window.__finQuiz.db.get('sessions', id), sid);
+  const q = s.sections[0].qids;
+  assert(q.length === 8 && new Set(q).size === 8, '題數或重複抽題錯誤');
+  assert(q.every((x) => x.startsWith('TRU-')), '抽到其他科目題目');
+  await page.click('[data-testid="submit-exam"]');
+  await page.waitForSelector('[data-testid="score"]');
+  const after = await wrongTotal();
+  assert(after >= before + 8 - 0 || after > before, '交卷後錯題未加入');
+});
+
+await check('匯入官方歷屆試題（範例檔）：來源與期別篩選、待審與法規修訂題排除', async () => {
+  await page.goto(BASE + '#/bank');
+  await page.waitForSelector('[data-testid="import-file"]');
+  await page.setInputFiles('[data-testid="import-file"]', join(root, 'docs/samples/import-sample.json'));
+  await page.click('[data-testid="import-submit"]');
+  await page.waitForSelector('#import-log p');
+  const log = await page.textContent('#import-log');
+  assert(log.includes('可練習 2 題') && log.includes('待審 1 題'), `匯入結果不符：${log}`);
+  await page.goto(BASE + '#/subject/trust');
+  await page.waitForSelector('select[name=period]');
+  await page.selectOption('select[name=source]', 'official_past');
+  await page.selectOption('select[name=period]', '第63期');
+  assert(await page.textContent('#avail') === '2', '期別篩選題數應為 2');
+  await page.click('[data-testid="start-practice"]');
+  await page.waitForSelector('article.question');
+  const tags = await page.textContent('.q-tags');
+  assert(tags.includes('官方歷屆試題') && tags.includes('第63期'), '來源或期別標示缺漏');
+  await page.goto(BASE + '#/exam-intro/trust');
+  await page.waitForSelector('[data-testid="mock-insufficient"]');
+  assert((await page.textContent('main')).includes('共 2 題'), '待審與法規修訂題應被排除（2 題）');
+});
+
+await check('飛航模式：冷啟動、刷題看詳解、重練錯題、續考、交卷、查看紀錄', async () => {
+  // 先開一場模擬考，離線後續考
+  await page.goto(BASE + '#/exam-intro/ethics');
+  await page.click('[data-testid="start-mock"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  await examAnswer();
+  await examNext();
+  await ctx.setOffline(true);
+  const p2 = await ctx.newPage(); // 新分頁冷啟動
+  p2.on('console', (m) => { if (process.env.DEBUG) console.log('[p2]', m.text()); });
+  p2.on('dialog', (d) => d.accept());
+  await p2.goto(BASE);
+  await p2.waitForSelector('.subject-card', { timeout: 15000 });
+  const net = await p2.evaluate(async () => ({ online: navigator.onLine, sw: !!navigator.serviceWorker.controller, probe: await fetch('probe-' + Date.now() + '.txt').then((r) => r.status).catch(() => 'fail') }));
+  assert(net.online === false && net.sw && net.probe !== 200, `未處於離線狀態或未由 Service Worker 提供：${JSON.stringify(net)}`);
+  await p2.click('[data-subject="life"]');
+  await p2.click('[data-testid="start-practice"]');
+  await p2.waitForSelector('article.question');
+  await p2.click('.opt >> nth=0');
+  await p2.click('[data-testid="submit"]');
+  await p2.waitForSelector('[data-testid="explain"]');
+  await p2.goto(BASE + '#/wrong');
+  await p2.waitForSelector('[data-testid="wrong-page-total"]');
+  await p2.click('[data-testid="wrong-subject-ethics"]');
+  await p2.click('[data-testid="retrain-all"]');
+  await p2.waitForSelector('article.question');
+  // 從紀錄頁進入進行中的模擬考續考
+  await p2.goto(BASE + '#/records');
+  await p2.waitForSelector('[data-testid="record-item"]');
+  const link = await p2.locator('[data-testid="record-item"]', { hasText: '正式模擬考' }).first().getAttribute('href');
+  await p2.goto(BASE + link);
+  await p2.waitForSelector('[data-testid="countdown"]');
+  assert((await p2.textContent('.exam-sub')).includes('已答 1'), '離線續考時作答遺失');
+  await p2.click('[data-testid="submit-exam"]');
+  await p2.waitForSelector('[data-testid="score"]');
+  await p2.goto(BASE + '#/records');
+  await p2.waitForSelector('[data-testid="record-item"]');
+  assert(await p2.locator('[data-testid="record-item"]').count() >= 6, '紀錄筆數不足');
+  await p2.close();
+  await ctx.setOffline(false);
+});
+
+await check('頁面沒有 JavaScript 錯誤', async () => { assert(!errors.length, errors.join('\n')); });
+
+await browser.close();
+if (server) server.close();
+const failed = results.filter((r) => r[0] === '✗');
+console.log(`\n${results.length - failed.length}/${results.length} 項通過`);
+process.exit(failed.length ? 1 : 0);

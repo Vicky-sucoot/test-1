@@ -1,0 +1,993 @@
+// 金融證照刷題站 主程式（無框架、無建置步驟）
+import * as db from './db.js';
+import { SOURCE_TYPES, LETTERS, normalizeImport, csvToImport, validateQuestion } from './schema.js';
+
+const APP_NAME = '金融證照刷題站';
+const view = () => document.getElementById('view');
+const S = {
+  catalog: null,
+  subjects: {},
+  banks: [], // {id, meta, questions}
+  q: new Map(), // qid -> question（含 bankId）
+  stats: new Map(), // qid -> qstat
+  favs: new Map(),
+  settings: { examDate: {} },
+  timer: null,
+  offline: { ready: false, detail: '檢查中…' },
+  swWaiting: null,
+};
+
+// ---------- 工具 ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const now = () => Date.now();
+function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+function fmtDur(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600); const m = Math.floor((sec % 3600) / 60); const s = sec % 60; return h ? `${h}時${m}分${s}秒` : m ? `${m}分${s}秒` : `${s}秒`; }
+function fmtClock(sec) { sec = Math.max(0, Math.ceil(sec)); const m = Math.floor(sec / 60); const s = sec % 60; return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
+function fmtDate(ts) { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const round2 = (x) => Math.round(x * 100) / 100;
+function toast(msg, ms = 2600) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.hidden = false; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.classList.remove('show'); t.hidden = true; }, ms);
+}
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+function sourceBadge(t) { const cls = { original: 'b-orig', official_bank: 'b-bank', official_past: 'b-past' }[t] || ''; return `<span class="badge ${cls}">${esc(SOURCE_TYPES[t] || t)}</span>`; }
+function subjectOf(id) { return S.subjects[id]; }
+function partName(subj, partId) { const p = subj.parts.find((x) => x.id === partId); return p ? p.name : partId; }
+
+// ---------- 資料載入 ----------
+async function loadCatalog() {
+  try {
+    const r = await fetch('data/catalog.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    const c = await r.json();
+    await db.kvSet('catalog', c);
+    return c;
+  } catch (e) {
+    const c = await db.kvGet('catalog');
+    if (c) return c;
+    throw new Error('無法載入題庫目錄，請連線後重新開啟。');
+  }
+}
+
+async function installBundled(catalog) {
+  const installed = await db.kvGet('dataVersion');
+  const existing = new Set((await db.getAll('banks')).map((b) => b.id));
+  const needAll = installed !== catalog.dataVersion;
+  let updated = false;
+  for (const b of catalog.banks) {
+    if (!needAll && existing.has(b.id)) continue;
+    const r = await fetch(b.file, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`題庫下載失敗：${b.file}`);
+    const data = await r.json();
+    await db.put('banks', { id: b.id, meta: { ...data.bank, title: b.title, bundled: true }, questions: data.questions });
+    updated = true;
+  }
+  if (needAll) await db.kvSet('dataVersion', catalog.dataVersion);
+  return installed && needAll && updated;
+}
+
+async function loadState() {
+  S.banks = await db.getAll('banks');
+  S.q.clear();
+  for (const b of S.banks) for (const q of b.questions) S.q.set(q.id, { ...q, bankId: b.id });
+  S.stats = new Map((await db.getAll('qstats')).map((x) => [x.qid, x]));
+  S.favs = new Map((await db.getAll('favs')).map((x) => [x.qid, x]));
+  S.settings = (await db.kvGet('settings')) || { examDate: {} };
+}
+
+function bankOf(q) { return S.banks.find((b) => b.id === q.bankId); }
+
+/** 依應考日期判斷官方題庫版本是否適用 */
+function versionApplies(q) {
+  const b = bankOf(q);
+  if (!b || !b.meta || b.meta.sourceType !== 'official_bank') return true;
+  const date = S.settings.examDate?.[q.subject];
+  if (!date) return true;
+  const { effectiveFrom: f, effectiveTo: t } = b.meta;
+  if (f && date < f) return false;
+  if (t && date > t) return false;
+  return true;
+}
+
+/** 題目池：一律排除待審題；forMock 另排除法規已修訂題與不適用版本 */
+function pool(subjectId, f = {}) {
+  const out = [];
+  for (const q of S.q.values()) {
+    if (q.subject !== subjectId || q.status === 'pending') continue;
+    if (f.part && q.part !== f.part) continue;
+    if (f.chapter && q.chapter !== f.chapter) continue;
+    if (f.source && q.sourceType !== f.source) continue;
+    if (f.period && (q.official?.period || '') !== f.period) continue;
+    if (!versionApplies(q)) continue;
+    if (f.forMock && q.excludeFromMock) continue;
+    if (f.unseen && (S.stats.get(q.id)?.attempts || 0) > 0) continue;
+    out.push(q);
+  }
+  return out.sort((a, b) => (a.sourceType + a.id).localeCompare(b.sourceType + b.id, 'zh-Hant', { numeric: true }));
+}
+function counts(subjectId) {
+  const all = [...S.q.values()].filter((q) => q.subject === subjectId);
+  const active = all.filter((q) => q.status !== 'pending');
+  const done = active.filter((q) => (S.stats.get(q.id)?.attempts || 0) > 0);
+  let att = 0; let cor = 0;
+  for (const q of active) { const s = S.stats.get(q.id); if (s) { att += s.attempts; cor += s.correct; } }
+  const wrong = active.filter((q) => S.stats.get(q.id)?.inWrong).length;
+  const fav = active.filter((q) => S.favs.has(q.id)).length;
+  return { total: active.length, pending: all.length - active.length, done: done.length, acc: pct(cor, att), att, wrong, fav,
+    bySource: Object.fromEntries(Object.keys(SOURCE_TYPES).map((t) => [t, active.filter((q) => q.sourceType === t).length])) };
+}
+function wrongList(subjectId, chapter) {
+  return [...S.q.values()].filter((q) => q.status !== 'pending' && S.stats.get(q.id)?.inWrong && (!subjectId || q.subject === subjectId) && (!chapter || q.chapter === chapter));
+}
+
+// ---------- 作答記錄 ----------
+/** 記錄一次作答並更新錯題狀態。回傳 { removed, added } */
+async function recordAnswer(q, chosen, mode, sessionId) {
+  const correct = chosen === q.answer;
+  const st = S.stats.get(q.id) || { qid: q.id, subject: q.subject, part: q.part, chapter: q.chapter, attempts: 0, correct: 0, wrongCount: 0, inWrong: false };
+  st.attempts++; st.lastTs = now(); st.lastCorrect = correct;
+  let removed = false; let added = false;
+  if (correct) {
+    st.correct++;
+    if (mode === 'wrong' && st.inWrong) { st.inWrong = false; st.removedTs = now(); removed = true; }
+  } else {
+    st.wrongCount++;
+    if (!st.inWrong) { st.inWrong = true; st.wrongAddedTs = now(); added = true; }
+  }
+  S.stats.set(q.id, st);
+  await db.putMany([['qstats', st], ['attempts', { qid: q.id, subject: q.subject, ts: now(), chosen, correct, mode, sessionId }]]);
+  return { correct, removed, added };
+}
+
+async function toggleFav(qid) {
+  const q = S.q.get(qid);
+  if (S.favs.has(qid)) { S.favs.delete(qid); await db.del('favs', qid); toast('已取消收藏'); }
+  else { const f = { qid, subject: q.subject, ts: now() }; S.favs.set(qid, f); await db.put('favs', f); toast('已加入收藏'); }
+}
+
+// ---------- 路由 ----------
+const routes = [
+  [/^#?\/?$/, renderHome],
+  [/^#\/subject\/(\w+)$/, (m) => renderSubject(m[1])],
+  [/^#\/practice\/([\w-]+)$/, (m) => renderPractice(m[1])],
+  [/^#\/exam-intro\/(\w+)$/, (m) => renderExamIntro(m[1])],
+  [/^#\/exam\/([\w-]+)$/, (m) => renderExam(m[1])],
+  [/^#\/result\/([\w-]+)$/, (m) => renderResult(m[1])],
+  [/^#\/wrong$/, () => renderWrong()],
+  [/^#\/wrong\/(\w+)$/, (m) => renderWrong(m[1])],
+  [/^#\/fav\/(\w+)$/, (m) => renderFav(m[1])],
+  [/^#\/records$/, renderRecords],
+  [/^#\/bank$/, renderBank],
+  [/^#\/install$/, renderInstall],
+];
+async function route() {
+  clearInterval(S.timer); S.timer = null;
+  const h = location.hash || '#/';
+  for (const [re, fn] of routes) {
+    const m = h.match(re);
+    if (m) {
+      try { await fn(m); } catch (e) { console.error(e); view().innerHTML = `<section class="card"><h2>發生錯誤</h2><p>${esc(e.message)}</p><a class="btn" href="#/">回首頁</a></section>`; }
+      setNav(h); window.scrollTo(0, 0); return;
+    }
+  }
+  go('#/');
+}
+function setNav(h) {
+  const key = h.startsWith('#/wrong') ? 'wrong' : h.startsWith('#/records') || h.startsWith('#/result') ? 'records' : h.startsWith('#/bank') || h.startsWith('#/install') ? 'bank' : 'home';
+  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.nav === key));
+  const inExam = h.startsWith('#/exam/');
+  document.body.classList.toggle('in-exam', inExam);
+}
+function setTitle(sub) { document.title = sub ? `${sub}｜${APP_NAME}` : APP_NAME; }
+
+// ---------- 首頁 ----------
+async function lastActiveSession() {
+  const all = (await db.getAll('sessions')).filter((s) => s.status !== 'done');
+  if (!all.length) return null;
+  const lastId = await db.kvGet('lastSessionId');
+  const t = (s) => Math.max(s.lastActive || 0, s.createdAt, ...(s.sections || []).map((x) => x.startedAt || 0));
+  return all.find((s) => s.id === lastId) || all.sort((a, b) => t(b) - t(a))[0];
+}
+function sessionLink(s) { return s.kind === 'practice' ? `#/practice/${s.id}` : `#/exam/${s.id}`; }
+function sessionProgress(s) {
+  if (s.kind === 'practice') return `第 ${Math.min(s.index + 1, s.qids.length)} / ${s.qids.length} 題`;
+  const sec = s.sections[s.cur];
+  const answered = sec.qids.filter((q) => s.answers[q] !== undefined).length;
+  return `${sec.name}：已作答 ${answered} / ${sec.qids.length} 題`;
+}
+
+async function renderHome() {
+  setTitle();
+  const last = await lastActiveSession();
+  const totalWrong = wrongList().length;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const cards = S.catalog.subjects.map((s) => {
+    const c = counts(s.id);
+    return `<a class="subject-card" href="#/subject/${s.id}" data-subject="${s.id}">
+      <div class="sc-head"><span class="sc-icon" aria-hidden="true">${s.icon}</span><div><h3>${esc(s.name)}</h3>
+      <p class="muted small">${s.parts.map((p) => esc(p.name)).join('／')}</p></div></div>
+      <div class="progress" role="progressbar" aria-valuenow="${pct(c.done, c.total)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct(c.done, c.total)}%"></span></div>
+      <p class="sc-meta"><span>已練 <b>${c.done}</b> / ${c.total} 題（${pct(c.done, c.total)}%）</span><span>正確率 ${c.att ? c.acc + '%' : '—'}</span><span>錯題 ${c.wrong}</span></p>
+    </a>`;
+  }).join('');
+  view().innerHTML = `
+    ${offlineBadge()}
+    <div class="quick">
+      ${last ? `<a class="quick-btn primary" href="${sessionLink(last)}" data-testid="continue"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>${esc(last.title)}・${esc(sessionProgress(last))}</small></span></a>`
+    : `<div class="quick-btn disabled"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>目前沒有進行中的練習或測驗</small></span></div>`}
+      <a class="quick-btn" href="#/wrong" data-testid="wrong-shortcut"><span class="qb-icon" aria-hidden="true">↻</span><span><b>重練錯題</b><small>待重練 <b data-testid="wrong-total">${totalWrong}</b> 題</small></span></a>
+    </div>
+    <h2 class="section-title">選擇科目</h2>
+    <div class="subjects">${cards}</div>
+    ${standalone ? '' : `<a class="card install-tip" href="#/install"><b>📱 加入 iPhone 主畫面</b><span>Safari → 分享 → 加入主畫面，像 App 一樣開啟、可離線刷題。</span></a>`}
+    <p class="muted small center">原創題與解析為本站編寫，法規查核日期 ${esc(S.catalog.checkedDate)}；官方題庫收錄狀況請見「題庫」頁。</p>`;
+}
+
+function offlineBadge() {
+  const o = S.offline;
+  return `<div class="offline ${o.ready ? 'ok' : 'wait'}" data-testid="offline-status" role="status">${o.ready ? '✓ 離線使用已準備完成' : '⏳ ' + esc(o.detail)}</div>`;
+}
+
+// ---------- 科目頁 ----------
+function chapterOptions(subj, part) {
+  const parts = part ? subj.parts.filter((p) => p.id === part) : subj.parts;
+  return `<option value="">全部章節</option>` + parts.map((p) => `<optgroup label="${esc(p.name)}">${p.chapters.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`).join('');
+}
+function periodsOf(subjectId) {
+  const set = new Set();
+  for (const q of S.q.values()) if (q.subject === subjectId && q.official?.period) set.add(q.official.period);
+  return [...set].sort();
+}
+
+async function renderSubject(id) {
+  const subj = subjectOf(id);
+  if (!subj) return go('#/');
+  setTitle(subj.name);
+  const c = counts(id);
+  const periods = periodsOf(id);
+  const chStats = subj.parts.map((p) => `<h4>${esc(p.name)}</h4><ul class="chap-list">${p.chapters.map((ch) => {
+    const qs = pool(id, { chapter: ch });
+    let a = 0; let r = 0; let done = 0;
+    for (const q of qs) { const s = S.stats.get(q.id); if (s) { a += s.attempts; r += s.correct; if (s.attempts) done++; } }
+    return `<li><span>${esc(ch)}</span><span class="muted">${done}/${qs.length} 題・${a ? pct(r, a) + '%' : '—'}</span></li>`;
+  }).join('')}</ul>`).join('');
+  view().innerHTML = `
+    <div class="crumb"><a href="#/">首頁</a> › ${esc(subj.short)}</div>
+    <h1 class="page-title">${subj.icon} ${esc(subj.name)}</h1>
+    <div class="stat-row">
+      <div><b>${c.done}/${c.total}</b><small>已練題數</small></div>
+      <div><b>${c.att ? c.acc + '%' : '—'}</b><small>正確率</small></div>
+      <a href="#/wrong/${id}"><b>${c.wrong}</b><small>錯題本</small></a>
+      <a href="#/fav/${id}"><b>${c.fav}</b><small>收藏</small></a>
+    </div>
+
+    <section class="card">
+      <h2>分類練習</h2>
+      <p class="muted small">送出答案後留在原題看詳解，按「下一題」才換題。</p>
+      <form id="practice-form" class="form">
+        <fieldset class="seg" role="radiogroup" aria-label="練習區">
+          <label><input type="radio" name="part" value="" checked><span>全部</span></label>
+          ${subj.parts.map((p) => `<label><input type="radio" name="part" value="${p.id}"><span>${esc(p.name)}</span></label>`).join('')}
+        </fieldset>
+        <label class="field">章節<select name="chapter">${chapterOptions(subj)}</select></label>
+        <label class="field">題目來源<select name="source"><option value="">全部來源</option>${Object.entries(SOURCE_TYPES).map(([k, v]) => `<option value="${k}">${v}（${c.bySource[k]} 題）</option>`).join('')}</select></label>
+        ${periods.length ? `<label class="field">歷屆期別<select name="period"><option value="">全部期別</option>${periods.map((p) => `<option>${esc(p)}</option>`).join('')}</select></label>` : ''}
+        <label class="field">題數<select name="count"><option value="0">全部符合條件的題目</option><option>10</option><option selected>20</option><option>50</option></select></label>
+        <label class="field">順序<select name="order"><option value="random">隨機</option><option value="seq">依編號</option></select></label>
+        <label class="check"><input type="checkbox" name="unseen"> 只練未做過的題目</label>
+        <p class="muted small" data-testid="practice-available">符合條件：<b id="avail">${c.total}</b> 題</p>
+        <button class="btn primary big" type="submit" data-testid="start-practice">開始練習</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>正式模擬考</h2>
+      <p class="muted small">${esc(subj.exam.ruleText[0])}</p>
+      <a class="btn gold big" href="#/exam-intro/${id}" data-testid="exam-intro">查看規則並開始</a>
+    </section>
+
+    <section class="card">
+      <h2>短測驗</h2>
+      <form id="short-form" class="form">
+        <label class="field">範圍<select name="part"><option value="">本科全部</option>${subj.parts.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+        <label class="field">章節<select name="chapter">${chapterOptions(subj)}</select></label>
+        <label class="field">題數<input name="count" type="number" inputmode="numeric" min="1" max="${c.total}" value="20" data-testid="short-count"></label>
+        <label class="field">時間限制（分鐘，0 為不限時）<input name="minutes" type="number" inputmode="numeric" min="0" max="300" value="0"></label>
+        <button class="btn big" type="submit" data-testid="start-short">開始短測驗</button>
+      </form>
+    </section>
+
+    <section class="card"><h2>各章節表現</h2>${chStats}</section>`;
+
+  const pf = document.getElementById('practice-form');
+  const upd = () => {
+    const fd = new FormData(pf);
+    const f = { part: fd.get('part') || '', chapter: fd.get('chapter') || '', source: fd.get('source') || '', period: fd.get('period') || '', unseen: !!fd.get('unseen') };
+    document.getElementById('avail').textContent = pool(id, f).length;
+  };
+  pf.addEventListener('change', (e) => {
+    if (e.target.name === 'part') { pf.chapter.innerHTML = chapterOptions(subj, e.target.value); }
+    upd();
+  });
+  pf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(pf);
+    const f = { part: fd.get('part') || '', chapter: fd.get('chapter') || '', source: fd.get('source') || '', period: fd.get('period') || '', unseen: !!fd.get('unseen') };
+    let qs = pool(id, f);
+    if (!qs.length) return toast(f.unseen ? '這個範圍的題目都做過了，可取消「只練未做過」' : '沒有符合條件的題目');
+    if (fd.get('order') === 'random') qs = shuffle(qs);
+    const n = Number(fd.get('count'));
+    if (n > 0) qs = qs.slice(0, n);
+    const label = [f.part ? partName(subj, f.part) : '', f.chapter, f.source ? SOURCE_TYPES[f.source] : '', f.period].filter(Boolean).join('・') || '全部範圍';
+    const s = await startPractice(id, 'normal', qs.map((q) => q.id), `${subj.short}｜分類練習（${label}）`);
+    go(`#/practice/${s.id}`);
+  });
+  const sf = document.getElementById('short-form');
+  sf.addEventListener('change', (e) => { if (e.target.name === 'part') sf.chapter.innerHTML = chapterOptions(subj, e.target.value); });
+  sf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(sf);
+    const qs = pool(id, { part: fd.get('part') || '', chapter: fd.get('chapter') || '', forMock: true });
+    const n = Math.max(1, Math.min(Number(fd.get('count')) || 20, qs.length));
+    if (!qs.length) return toast('沒有可抽題的題目');
+    const picked = shuffle(qs).slice(0, n); // 不重複抽題
+    const minutes = Math.max(0, Number(fd.get('minutes')) || 0);
+    const s = await createExam(id, 'short', [{ id: 'short', name: '短測驗', qids: picked.map((q) => q.id), durationSec: minutes ? minutes * 60 : null, fullScore: 100, pointsPer: round2(100 / picked.length) }], `${subj.short}｜短測驗 ${picked.length} 題`);
+    go(`#/exam/${s.id}`);
+  });
+}
+
+// ---------- 練習 ----------
+async function startPractice(subject, mode, qids, title) {
+  const s = { id: uid(), kind: 'practice', mode, subject, title, qids, index: 0, answers: {}, createdAt: now(), lastActive: now(), elapsedMs: 0, status: 'active' };
+  await db.put('sessions', s);
+  await db.kvSet('lastSessionId', s.id);
+  return s;
+}
+
+function legalHtml(q) {
+  if (!q.legalBasis || !q.legalBasis.length) return '';
+  return `<div class="legal"><b>法規依據</b><ul>${q.legalBasis.map((b) => `<li>${b.url ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.text)}</a>` : esc(b.text)}</li>`).join('')}</ul>${q.checkedDate ? `<small>查核日期：${esc(q.checkedDate)}（全國法規資料庫）</small>` : ''}</div>`;
+}
+function officialMetaHtml(q) {
+  if (!q.official) return '';
+  const o = q.official;
+  return `<div class="legal"><b>官方出處</b><ul>
+    ${o.period ? `<li>期別：${esc(o.period)}${o.subjectPart ? `・${esc(o.subjectPart)}` : ''}</li>` : ''}
+    ${o.version ? `<li>版本：${esc(o.version)}</li>` : ''}
+    <li>原題號：${esc(o.originalNo)}</li>
+    ${o.url ? `<li><a href="${esc(o.url)}" target="_blank" rel="noopener">官方網址</a></li>` : ''}</ul></div>`;
+}
+function currentRuleHtml(q) {
+  if (!q.currentRule) return '';
+  const c = q.currentRule;
+  const off = q.official?.officialAnswer ?? q.answer;
+  return `<div class="rule-change" role="note"><b>⚠ 法規已修訂</b>
+    <p>當期官方答案：<b>(${LETTERS[off]})</b></p>
+    ${c.currentAnswer ? `<p>依現行規定應為：<b>(${esc(c.currentAnswer)})</b></p>` : ''}
+    <p>現行規定說明：${esc(c.note)}</p>
+    <small>官方依據：${esc(c.basis)}・查核日期：${esc(c.checkedDate)}</small>
+    <small>此題僅供歷屆期別查閱，已排除於現行模擬考抽題範圍。</small></div>`;
+}
+function explainHtml(q, chosen) {
+  const label = q.explanationLabel || (q.sourceType === 'original' ? '編寫解析' : '');
+  const correct = chosen === q.answer;
+  return `<div class="explain" data-testid="explain">
+    <p class="verdict ${chosen === undefined || chosen === null ? 'skip' : correct ? 'ok' : 'ng'}">${chosen === undefined || chosen === null ? '○ 未作答' : correct ? '✓ 答對了' : '✗ 答錯了'}　正解：<b>(${LETTERS[q.answer]})</b></p>
+    ${q.explanation ? `<h4>詳解 ${label ? `<span class="label">${esc(label)}</span>` : ''}</h4><p>${esc(q.explanation)}</p>` : '<p class="muted">此題未提供詳解。</p>'}
+    ${q.trap ? `<h4>最容易誤選</h4><p>${esc(q.trap)}</p>` : ''}
+    ${currentRuleHtml(q)}${legalHtml(q)}${officialMetaHtml(q)}
+  </div>`;
+}
+function optionsHtml(q, { chosen, revealed, name }) {
+  return `<div class="options" role="radiogroup" aria-label="選項">${q.options.map((o, i) => {
+    let cls = ''; let mark = '';
+    if (revealed) {
+      if (i === q.answer) { cls = 'correct'; mark = '<span class="mark">✓ 正解</span>'; }
+      else if (i === chosen) { cls = 'wrong'; mark = '<span class="mark">✗ 你的答案</span>'; }
+    } else if (i === chosen) cls = 'selected';
+    return `<button type="button" class="opt ${cls}" data-act="${name}" data-i="${i}" role="radio" aria-checked="${i === chosen}" ${revealed ? 'disabled' : ''}><span class="opt-l">${LETTERS[i]}</span><span class="opt-t">${esc(o)}</span>${mark}</button>`;
+  }).join('')}</div>`;
+}
+function qHeader(q) {
+  const subj = subjectOf(q.subject);
+  const no = q.sourceType === 'original' ? `原創 ${q.no}` : q.official ? `${q.official.period || q.official.version || ''} 第${q.official.originalNo}題` : '';
+  return `<div class="q-tags">${sourceBadge(q.sourceType)}<span class="tag">${esc(partName(subj, q.part))}</span><span class="tag">${esc(q.chapter)}</span>${q.qtype ? `<span class="tag">${esc(q.qtype)}</span>` : ''}<span class="tag muted">${esc(no)}</span></div>`;
+}
+
+async function renderPractice(sid) {
+  const s = await db.get('sessions', sid);
+  if (!s) return go('#/');
+  if (s.status === 'done') return go(`#/result/${sid}`);
+  setTitle('練習中');
+  s.lastActive = now();
+  const q = S.q.get(s.qids[s.index]);
+  if (!q) { s.qids.splice(s.index, 1); await db.put('sessions', s); if (!s.qids.length) return go('#/'); return renderPractice(sid); }
+  const ans = s.answers[q.id];
+  const revealed = !!ans;
+  let pick = revealed ? ans.chosen : undefined;
+  const isLast = s.index >= s.qids.length - 1;
+  const fav = S.favs.has(q.id);
+  const draw = () => {
+    view().innerHTML = `
+      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
+      <div class="progress thin"><span style="width:${pct(s.index + (revealed ? 1 : 0), s.qids.length)}%"></span></div>
+      <article class="question card" data-qid="${q.id}">
+        ${qHeader(q)}
+        <p class="stem">${esc(q.stem)}</p>
+        ${optionsHtml(q, { chosen: pick, revealed, name: 'pick' })}
+        ${revealed && ans.removed ? '<p class="notice ok" data-testid="removed-notice">✓ 已從錯題本移出（作答紀錄與累計答錯次數仍保留）</p>' : ''}
+        ${revealed && ans.added ? '<p class="notice ng">已加入錯題本</p>' : ''}
+        ${revealed ? explainHtml(q, ans.chosen) : ''}
+      </article>
+      <div class="action-bar">
+        <button class="btn icon" data-act="fav" aria-pressed="${fav}" aria-label="收藏">${fav ? '★ 已收藏' : '☆ 收藏'}</button>
+        ${revealed
+    ? `<button class="btn primary big" data-act="next" data-testid="next">${isLast ? '查看練習結果' : '下一題'}</button>`
+    : `<button class="btn primary big" data-act="submit" data-testid="submit" ${pick === undefined ? 'disabled' : ''}>送出答案</button>`}
+      </div>`;
+  };
+  draw();
+  view().onclick = async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'pick' && !revealed) { pick = Number(b.dataset.i); draw(); }
+    else if (act === 'submit' && pick !== undefined && !s.answers[q.id]) {
+      const r = await recordAnswer(q, pick, s.mode, s.id);
+      const t = now();
+      s.elapsedMs += Math.min(t - (s.lastActive || t), 10 * 60 * 1000); s.lastActive = t;
+      s.answers[q.id] = { chosen: pick, correct: r.correct, removed: r.removed, added: r.added, ts: t };
+      await db.put('sessions', s);
+      renderPractice(sid);
+    } else if (act === 'next') {
+      if (isLast) { s.status = 'done'; s.finishedAt = now(); await db.put('sessions', s); go(`#/result/${sid}`); }
+      else { s.index++; await db.put('sessions', s); renderPractice(sid); window.scrollTo(0, 0); }
+    } else if (act === 'fav') { await toggleFav(q.id); draw(); }
+  };
+}
+
+// ---------- 模擬考／短測驗 ----------
+function buildMock(subjectId, sectionIds) {
+  const subj = subjectOf(subjectId);
+  const out = []; const lack = [];
+  for (const sec of subj.exam.sections) {
+    if (sectionIds && !sectionIds.includes(sec.id)) continue;
+    let qids = [];
+    if (sec.composition) {
+      for (const [part, n] of Object.entries(sec.composition)) {
+        const p = pool(subjectId, { part, forMock: true });
+        if (p.length < n) lack.push(`${partName(subj, part)} 需 ${n} 題、可用 ${p.length} 題`);
+        qids.push(...shuffle(p).slice(0, n).map((q) => q.id));
+      }
+      qids = shuffle(qids);
+    } else {
+      const p = pool(subjectId, { part: sec.part, forMock: true });
+      if (p.length < sec.count) lack.push(`${sec.name} 需 ${sec.count} 題、可用 ${p.length} 題`);
+      qids = shuffle(p).slice(0, sec.count).map((q) => q.id);
+    }
+    out.push({ id: sec.id, name: sec.name, qids, durationSec: sec.minutes * 60, fullScore: sec.fullScore, pointsPer: sec.pointsPer });
+  }
+  return { sections: out, lack };
+}
+
+async function createExam(subject, kind, sections, title, extra = {}) {
+  const s = { id: uid(), kind, subject, title, sections: sections.map((x) => ({ ...x, startedAt: null, deadline: null, submittedAt: null, auto: false })), cur: 0, pos: {}, answers: {}, flags: {}, createdAt: now(), status: 'active', ...extra };
+  startSection(s, 0);
+  await db.put('sessions', s);
+  await db.kvSet('lastSessionId', s.id);
+  return s;
+}
+function startSection(s, i) {
+  s.cur = i; const sec = s.sections[i];
+  sec.startedAt = now();
+  sec.deadline = sec.durationSec ? sec.startedAt + sec.durationSec * 1000 : null;
+  s.status = 'active';
+}
+
+async function renderExamIntro(id) {
+  const subj = subjectOf(id);
+  setTitle(`${subj.short} 模擬考`);
+  const ex = subj.exam;
+  const avail = ex.sections.map((sec) => {
+    if (sec.composition) return Object.entries(sec.composition).map(([p, n]) => ({ name: partName(subj, p), need: n, have: pool(id, { part: p, forMock: true }).length }));
+    return [{ name: sec.name, need: sec.count, have: pool(id, { part: sec.part, forMock: true }).length, sec }];
+  });
+  const flat = avail.flat();
+  const full = flat.every((a) => a.have >= a.need);
+  const singleOk = ex.sections.length > 1 ? ex.sections.filter((sec) => pool(id, { part: sec.part, forMock: true }).length >= sec.count) : [];
+  const excluded = [...S.q.values()].filter((q) => q.subject === id && (q.status === 'pending' || q.excludeFromMock || !versionApplies(q))).length;
+  const versions = (subj.officialBanks || []).map((v) => `<li>${esc(v.version)}：${esc(v.effectiveFrom)} 起${v.effectiveTo ? `至 ${esc(v.effectiveTo)}` : ''}</li>`).join('');
+  view().innerHTML = `
+    <div class="crumb"><a href="#/">首頁</a> › <a href="#/subject/${id}">${esc(subj.short)}</a> › 正式模擬考</div>
+    <h1 class="page-title">${esc(ex.title)}</h1>
+    <section class="card">
+      <h2>適用規則</h2>
+      <ul class="rules">${ex.ruleText.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      <p class="muted small">${esc(ex.scoringNote)}</p>
+      <p class="small">官方來源：<a href="${esc(ex.source.url)}" target="_blank" rel="noopener">${esc(ex.source.title)}</a>（查核日期 ${esc(ex.source.checkedDate)}）</p>
+      ${versions ? `<p class="small"><b>官方題庫版本</b></p><ul class="small">${versions}</ul>` : ''}
+      <p class="small">題庫版本：本站原創題 ${esc(S.catalog.dataVersion)}${S.settings.examDate?.[id] ? `；應考日期 ${esc(S.settings.examDate[id])}` : ''}</p>
+    </section>
+    <section class="card">
+      <h2>可用題數</h2>
+      <table class="tbl"><thead><tr><th>範圍</th><th>規則所需</th><th>目前可用</th></tr></thead><tbody>
+      ${flat.map((a) => `<tr><td>${esc(a.name)}</td><td>${a.need}</td><td class="${a.have >= a.need ? 'ok' : 'ng'}">${a.have >= a.need ? '✓' : '✗'} ${a.have}</td></tr>`).join('')}
+      </tbody></table>
+      <p class="muted small">已排除待審題、法規已修訂題及不適用應考日期版本的官方題，共 ${excluded} 題。</p>
+      ${full ? `<p>倒數計時開始後可跳題、標記，關閉 App 也會保留進度；時間到會自動交卷。</p>
+        <button class="btn gold big" data-act="start-full" data-testid="start-mock">開始正式模擬考</button>`
+    : `<p class="notice ng" data-testid="mock-insufficient">目前可用題量不足以組成符合官方規則的完整模擬考。</p>
+        ${singleOk.length ? `<p class="small">可先依官方題數與時間進行單節模擬：</p>${singleOk.map((sec) => `<button class="btn gold big" data-act="start-single" data-sec="${sec.id}" data-testid="start-single-${sec.id}">單節模擬：${esc(sec.name)}（${sec.count}題／${sec.minutes}分鐘）</button>`).join('')}` : ''}
+        <p class="small">匯入官方題庫後即可組成完整模擬考，或改做短測驗：</p>
+        <a class="btn big" href="#/subject/${id}" data-testid="goto-short">前往短測驗</a>`}
+    </section>`;
+  view().onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'start-full') {
+      const m = buildMock(id);
+      if (m.lack.length) return toast('題量不足：' + m.lack.join('；'));
+      const s = await createExam(id, 'exam', m.sections, `${subj.short}｜正式模擬考`);
+      go(`#/exam/${s.id}`);
+    } else if (b.dataset.act === 'start-single') {
+      const m = buildMock(id, [b.dataset.sec]);
+      const s = await createExam(id, 'exam', m.sections, `${subj.short}｜單節模擬（${m.sections[0].name}）`, { partial: true });
+      go(`#/exam/${s.id}`);
+    }
+  };
+}
+
+/** 交出目前這一節；若是最後一節則結算 */
+async function submitSection(s, auto) {
+  const sec = s.sections[s.cur];
+  if (sec.submittedAt) return;
+  sec.submittedAt = auto && sec.deadline ? Math.min(now(), sec.deadline) : now();
+  sec.auto = !!auto;
+  if (s.cur < s.sections.length - 1) { s.status = 'between'; await db.put('sessions', s); }
+  else await finalizeExam(s);
+}
+
+function passVerdict(s, secResults) {
+  const subj = subjectOf(s.subject);
+  if (s.kind === 'short') return { passed: null, text: '短測驗不判定合格，僅供練習參考。' };
+  const rule = subj.exam.pass;
+  if (rule.type === 'single') {
+    const sc = secResults[0].score;
+    return { passed: sc >= rule.min, text: `合格標準：${rule.min} 分以上。本次 ${sc} 分。` };
+  }
+  if (s.partial) {
+    const sc = secResults[0].score;
+    return { passed: null, text: `單節模擬：本節 ${sc} 分（${sc >= rule.eachMin ? '已達' : '未達'}單科最低 ${rule.eachMin} 分）。正式合格須二科合計 ${rule.total} 分以上且任一科不低於 ${rule.eachMin} 分，本次僅完成一節，無法判定整體合格。` };
+  }
+  const total = round2(secResults.reduce((a, r) => a + r.score, 0));
+  const each = secResults.every((r) => r.score >= rule.eachMin);
+  return { passed: total >= rule.total && each, total, text: `合格標準：二科合計 ${rule.total} 分以上，且任一科不低於 ${rule.eachMin} 分。本次合計 ${total} 分${each ? '' : '，有科目低於 ' + rule.eachMin + ' 分'}。` };
+}
+
+async function finalizeExam(s) {
+  if (s.status === 'done') return;
+  const secResults = [];
+  const ops = [];
+  for (const sec of s.sections) {
+    let correct = 0;
+    for (const qid of sec.qids) {
+      const q = S.q.get(qid); if (!q) continue;
+      const chosen = s.answers[qid];
+      const ok = chosen === q.answer;
+      if (ok) correct++;
+      const st = S.stats.get(qid) || { qid, subject: q.subject, part: q.part, chapter: q.chapter, attempts: 0, correct: 0, wrongCount: 0, inWrong: false };
+      st.attempts++; st.lastTs = now(); st.lastCorrect = ok;
+      if (ok) st.correct++; else { st.wrongCount++; if (!st.inWrong) { st.inWrong = true; st.wrongAddedTs = now(); } }
+      S.stats.set(qid, st);
+      ops.push(['qstats', st], ['attempts', { qid, subject: q.subject, ts: now(), chosen: chosen ?? null, correct: ok, mode: s.kind, sessionId: s.id }]);
+    }
+    const used = ((sec.submittedAt || now()) - sec.startedAt) / 1000;
+    secResults.push({ id: sec.id, name: sec.name, correct, total: sec.qids.length, score: round2(Math.min(sec.fullScore, correct * sec.pointsPer)), fullScore: sec.fullScore, usedSec: used, auto: sec.auto });
+  }
+  const v = passVerdict(s, secResults);
+  const correct = secResults.reduce((a, r) => a + r.correct, 0);
+  const total = secResults.reduce((a, r) => a + r.total, 0);
+  s.result = { sections: secResults, passed: v.passed, passText: v.text, correct, total, accuracy: pct(correct, total), usedSec: secResults.reduce((a, r) => a + r.usedSec, 0) };
+  s.status = 'done'; s.finishedAt = now();
+  ops.push(['sessions', s]);
+  await db.putMany(ops);
+}
+
+/** 開啟 App 時檢查進行中的測驗是否已到期 → 自動交卷 */
+async function sweepExpired() {
+  const all = await db.getAll('sessions');
+  const notes = [];
+  for (const s of all) {
+    if (s.kind === 'practice' || s.status !== 'active') continue;
+    const sec = s.sections[s.cur];
+    if (sec.deadline && now() >= sec.deadline && !sec.submittedAt) {
+      await submitSection(s, true);
+      notes.push(s.status === 'done' ? `「${s.title}」時間已到，已自動交卷` : `「${s.title}」${sec.name} 時間已到，已自動交卷`);
+    }
+  }
+  if (notes.length) toast(notes.join('；'), 4000);
+}
+
+async function renderExam(sid) {
+  let s = await db.get('sessions', sid);
+  if (!s) return go('#/');
+  if (s.status === 'done') return go(`#/result/${sid}`);
+  const subj = subjectOf(s.subject);
+  setTitle(s.kind === 'short' ? '短測驗' : '模擬考');
+  if (s.status === 'between') {
+    const prev = s.sections[s.cur]; const next = s.sections[s.cur + 1];
+    view().innerHTML = `<section class="card center">
+      <h1 class="page-title">${esc(prev.name)} 已交卷</h1>
+      ${prev.auto ? '<p class="notice ng">時間到，系統已自動交卷。</p>' : ''}
+      <p>下一節：<b>${esc(next.name)}</b>（${next.qids.length} 題／${Math.round(next.durationSec / 60)} 分鐘）</p>
+      <p class="muted small">按下開始後才起算本節時間。全部節次結束後顯示成績、正解與詳解。</p>
+      <button class="btn gold big" data-act="next-section" data-testid="next-section">開始${esc(next.name)}</button></section>`;
+    view().onclick = async (e) => {
+      if (!e.target.closest('[data-act="next-section"]')) return;
+      startSection(s, s.cur + 1); await db.put('sessions', s); renderExam(sid);
+    };
+    return;
+  }
+  const sec = s.sections[s.cur];
+  if (sec.deadline && now() >= sec.deadline) { await submitSection(s, true); toast('時間到，已自動交卷'); return renderExam(sid); }
+  let idx = s.pos[s.cur] || 0;
+  let gridOpen = false;
+  const draw = () => {
+    const q = S.q.get(sec.qids[idx]);
+    const chosen = s.answers[q.id];
+    const answered = sec.qids.filter((x) => s.answers[x] !== undefined).length;
+    view().innerHTML = `
+      <div class="exam-bar">
+        <div><b>${esc(subj.short)}</b><small>${esc(sec.name)}</small></div>
+        <div class="clock ${sec.deadline ? '' : 'up'}" data-testid="countdown" aria-live="off">${sec.deadline ? '剩餘 ' : '已用 '}<b data-countdown>--:--</b></div>
+        <button class="btn small gold" data-act="submit-exam" data-testid="submit-exam">交卷</button>
+      </div>
+      <div class="exam-sub"><button class="link" data-act="grid" data-testid="grid-toggle">題號 ${idx + 1} / ${sec.qids.length} ▾</button><span>已答 ${answered}・標記 ${sec.qids.filter((x) => s.flags[x]).length}</span></div>
+      ${gridOpen ? `<div class="grid" data-testid="grid"><p class="legend small"><span class="g ans">✓ 已作答</span><span class="g flag">⚑ 標記</span><span class="g">○ 未作答</span></p>
+        <div class="grid-nums">${sec.qids.map((x, i) => `<button class="g ${s.answers[x] !== undefined ? 'ans' : ''} ${s.flags[x] ? 'flag' : ''} ${i === idx ? 'cur' : ''}" data-act="jump" data-i="${i}" aria-label="第${i + 1}題 ${s.answers[x] !== undefined ? '已作答' : '未作答'}${s.flags[x] ? ' 已標記' : ''}">${s.flags[x] ? '⚑' : s.answers[x] !== undefined ? '✓' : '○'}${i + 1}</button>`).join('')}</div></div>` : ''}
+      <article class="question card" data-qid="${q.id}">
+        <div class="q-tags"><span class="tag">第 ${idx + 1} 題</span>${sourceBadge(q.sourceType)}<span class="tag">${esc(q.chapter)}</span>${s.flags[q.id] ? '<span class="tag flag">⚑ 已標記</span>' : ''}</div>
+        <p class="stem">${esc(q.stem)}</p>
+        ${optionsHtml(q, { chosen, revealed: false, name: 'ans' })}
+      </article>
+      <div class="action-bar three">
+        <button class="btn" data-act="prev" ${idx === 0 ? 'disabled' : ''}>‹ 上一題</button>
+        <button class="btn" data-act="flag" aria-pressed="${!!s.flags[q.id]}" data-testid="flag">${s.flags[q.id] ? '⚑ 取消標記' : '⚐ 標記'}</button>
+        <button class="btn primary" data-act="next" data-testid="exam-next" ${idx >= sec.qids.length - 1 ? 'disabled' : ''}>下一題 ›</button>
+      </div>`;
+    tick();
+  };
+  const tick = () => {
+    const el = document.querySelector('[data-countdown]');
+    if (!el) return;
+    if (sec.deadline) {
+      const left = (sec.deadline - now()) / 1000;
+      el.textContent = fmtClock(left);
+      el.parentElement.classList.toggle('urgent', left <= 300);
+      if (left <= 0) { clearInterval(S.timer); S.timer = null; submitSection(s, true).then(() => { toast('時間到，已自動交卷', 3500); renderExam(sid); }); }
+    } else el.textContent = fmtClock((now() - sec.startedAt) / 1000);
+  };
+  const save = () => { s.pos[s.cur] = idx; return db.put('sessions', s); };
+  draw();
+  S.timer = setInterval(tick, 1000);
+  view().onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act;
+    const qid = sec.qids[idx];
+    if (act === 'ans') { s.answers[qid] = Number(b.dataset.i); await save(); draw(); }
+    else if (act === 'next' && idx < sec.qids.length - 1) { idx++; await save(); draw(); window.scrollTo(0, 0); }
+    else if (act === 'prev' && idx > 0) { idx--; await save(); draw(); window.scrollTo(0, 0); }
+    else if (act === 'flag') { if (s.flags[qid]) delete s.flags[qid]; else s.flags[qid] = true; await save(); draw(); }
+    else if (act === 'grid') { gridOpen = !gridOpen; draw(); }
+    else if (act === 'jump') { idx = Number(b.dataset.i); gridOpen = false; await save(); draw(); window.scrollTo(0, 0); }
+    else if (act === 'submit-exam') {
+      const un = sec.qids.filter((x) => s.answers[x] === undefined).length;
+      const fl = sec.qids.filter((x) => s.flags[x]).length;
+      const last = s.cur >= s.sections.length - 1;
+      if (!confirm(`確定要交卷嗎？\n${un ? `尚有 ${un} 題未作答。` : '已全部作答。'}${fl ? `\n有 ${fl} 題標記。` : ''}${last ? '' : '\n交卷後將進入下一節。'}`)) return;
+      clearInterval(S.timer); S.timer = null;
+      await submitSection(s, false);
+      renderExam(sid);
+    }
+  };
+}
+
+// ---------- 成績 ----------
+async function renderResult(sid) {
+  const s = await db.get('sessions', sid);
+  if (!s) return go('#/records');
+  if (s.status !== 'done') return go(s.kind === 'practice' ? `#/practice/${sid}` : `#/exam/${sid}`);
+  const subj = subjectOf(s.subject);
+  setTitle('成績');
+  let rows; let head; let qids;
+  if (s.kind === 'practice') {
+    qids = s.qids.filter((x) => s.answers[x]);
+    const correct = qids.filter((x) => s.answers[x].correct).length;
+    head = `<div class="score-big"><b data-testid="accuracy">${pct(correct, qids.length)}%</b><small>正確率</small></div>
+      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'fav' ? '收藏' : '分類練習'}</b><small>模式</small></div></div>
+      ${s.mode === 'wrong' ? `<p class="notice ok">本次移出錯題本 ${qids.filter((x) => s.answers[x].removed).length} 題，仍待重練 ${wrongList(s.subject).length} 題。</p>` : ''}`;
+    rows = qids.map((x) => ({ q: S.q.get(x), chosen: s.answers[x].chosen }));
+  } else {
+    const r = s.result;
+    qids = s.sections.flatMap((x) => x.qids);
+    head = `<div class="score-big ${r.passed === true ? 'pass' : r.passed === false ? 'fail' : ''}">
+        ${r.sections.length === 1 ? `<b data-testid="score">${r.sections[0].score}</b><small>分（滿分 ${r.sections[0].fullScore}）</small>` : `<b data-testid="score">${round2(r.sections.reduce((a, x) => a + x.score, 0))}</b><small>二科合計</small>`}
+        ${r.passed === true ? '<span class="pass-tag" data-testid="verdict">✓ 合格</span>' : r.passed === false ? '<span class="pass-tag fail" data-testid="verdict">✗ 未合格</span>' : ''}
+      </div>
+      <p class="small center">${esc(r.passText)}</p>
+      <table class="tbl"><thead><tr><th>節次</th><th>答對</th><th>得分</th><th>用時</th></tr></thead><tbody>
+      ${r.sections.map((x) => `<tr><td>${esc(x.name)}${x.auto ? '<br><small class="ng">時間到自動交卷</small>' : ''}</td><td>${x.correct}/${x.total}</td><td>${x.score}</td><td>${fmtDur(x.usedSec)}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="stat-row"><div><b>${r.accuracy}%</b><small>正確率</small></div><div><b>${fmtDur(r.usedSec)}</b><small>總用時</small></div><div><b>${qids.length - qids.filter((x) => s.answers[x] !== undefined).length}</b><small>未作答</small></div></div>
+      <p class="muted small">答錯與未作答題目已於交卷後加入「${esc(subj.short)}」錯題本。</p>`;
+    rows = qids.map((x) => ({ q: S.q.get(x), chosen: s.answers[x] }));
+  }
+  rows = rows.filter((r) => r.q);
+  const chap = {};
+  for (const r of rows) { const k = r.q.chapter; chap[k] = chap[k] || { c: 0, t: 0 }; chap[k].t++; if (r.chosen === r.q.answer) chap[k].c++; }
+  view().innerHTML = `
+    <div class="crumb"><a href="#/">首頁</a> › <a href="#/records">紀錄</a> › 成績</div>
+    <h1 class="page-title">${esc(s.title)}</h1>
+    <p class="muted small">${fmtDate(s.createdAt)} 開始・${fmtDate(s.finishedAt)} 完成</p>
+    <section class="card result-head">${head}</section>
+    <section class="card"><h2>各章節表現</h2><table class="tbl"><thead><tr><th>章節</th><th>答對</th><th>正確率</th></tr></thead><tbody>
+      ${Object.entries(chap).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.c}/${v.t}</td><td class="${pct(v.c, v.t) >= 70 ? 'ok' : 'ng'}">${pct(v.c, v.t)}%</td></tr>`).join('')}</tbody></table></section>
+    <section class="card"><h2>作答紀錄與詳解</h2>
+      <p class="legend small"><span class="ok">✓ 答對</span>　<span class="ng">✗ 答錯</span>　<span class="muted">○ 未作答</span></p>
+      <div class="review">${rows.map((r, i) => {
+    const st = r.chosen === undefined || r.chosen === null ? 'skip' : r.chosen === r.q.answer ? 'ok' : 'ng';
+    return `<details class="rv ${st}" data-testid="review-item"><summary><span class="rv-mark">${st === 'ok' ? '✓ 答對' : st === 'ng' ? '✗ 答錯' : '○ 未作答'}</span><span class="rv-t">${i + 1}. ${esc(r.q.stem)}</span></summary>
+      ${qHeader(r.q)}${optionsHtml(r.q, { chosen: r.chosen, revealed: true, name: 'none' })}${explainHtml(r.q, r.chosen)}</details>`;
+  }).join('')}</div></section>
+    <div class="action-bar"><a class="btn" href="#/subject/${s.subject}">回科目</a>${wrongList(s.subject).length ? `<a class="btn primary" href="#/wrong/${s.subject}">重練錯題</a>` : ''}</div>`;
+}
+
+// ---------- 錯題本與收藏 ----------
+async function renderWrong(subjectId) {
+  setTitle('錯題本');
+  if (!subjectId) {
+    const total = wrongList().length;
+    view().innerHTML = `<h1 class="page-title">重練錯題</h1>
+      ${total === 0 ? '<section class="card center"><p class="empty" data-testid="no-wrong">目前沒有待重練的錯題</p><a class="btn" href="#/">去練習</a></section>' : ''}
+      <p class="muted small">待重練共 <b data-testid="wrong-page-total">${total}</b> 題。重練答對一次即移出，作答紀錄與累計答錯次數會保留；之後再答錯會自動加回。</p>
+      ${S.catalog.subjects.map((s) => { const n = wrongList(s.id).length; return `<a class="card row-link" href="#/wrong/${s.id}" data-testid="wrong-subject-${s.id}"><span>${s.icon} ${esc(s.name)}</span><b>${n} 題 ›</b></a>`; }).join('')}`;
+    return;
+  }
+  const subj = subjectOf(subjectId);
+  const list = wrongList(subjectId);
+  const chapters = subj.parts.flatMap((p) => p.chapters.map((c) => ({ p, c, n: list.filter((q) => q.part === p.id && q.chapter === c).length }))).filter((x) => x.n);
+  const extra = [...new Set(list.map((q) => q.chapter))].filter((c) => !chapters.some((x) => x.c === c)).map((c) => ({ p: null, c, n: list.filter((q) => q.chapter === c).length }));
+  view().innerHTML = `<div class="crumb"><a href="#/wrong">錯題本</a> › ${esc(subj.short)}</div>
+    <h1 class="page-title">${subj.icon} ${esc(subj.short)} 錯題本</h1>
+    ${list.length ? `<p>待重練 <b data-testid="wrong-subject-count">${list.length}</b> 題</p>
+      <button class="btn primary big" data-act="all" data-testid="retrain-all">重練本科全部錯題</button>
+      <section class="card"><h2>依章節重練</h2>${[...chapters, ...extra].map((x) => `<button class="row-link btn-row" data-act="chap" data-c="${esc(x.c)}"><span>${x.p ? esc(x.p.name) + '・' : ''}${esc(x.c)}</span><b>${x.n} 題 ›</b></button>`).join('')}</section>
+      <section class="card"><h2>錯題清單</h2><ul class="wrong-list">${list.map((q) => `<li><span class="tag">${esc(q.chapter)}</span> ${esc(q.stem)}<small class="muted">累計答錯 ${S.stats.get(q.id).wrongCount} 次</small></li>`).join('')}</ul></section>`
+    : '<section class="card center"><p class="empty" data-testid="no-wrong">目前沒有待重練的錯題</p></section>'}`;
+  view().onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const qs = b.dataset.act === 'chap' ? list.filter((q) => q.chapter === b.dataset.c) : list;
+    const s = await startPractice(subjectId, 'wrong', shuffle(qs).map((q) => q.id), `${subj.short}｜錯題重練${b.dataset.act === 'chap' ? `（${b.dataset.c}）` : ''}`);
+    go(`#/practice/${s.id}`);
+  };
+}
+
+async function renderFav(subjectId) {
+  const subj = subjectOf(subjectId);
+  setTitle('收藏');
+  const list = [...S.q.values()].filter((q) => q.subject === subjectId && q.status !== 'pending' && S.favs.has(q.id));
+  view().innerHTML = `<div class="crumb"><a href="#/subject/${subjectId}">${esc(subj.short)}</a> › 收藏</div>
+    <h1 class="page-title">☆ ${esc(subj.short)} 收藏</h1>
+    ${list.length ? `<button class="btn primary big" data-act="go">練習收藏題目（${list.length} 題）</button>
+      <ul class="wrong-list">${list.map((q) => `<li><span class="tag">${esc(q.chapter)}</span> ${esc(q.stem)}</li>`).join('')}</ul>`
+    : '<section class="card center"><p class="empty">尚未收藏題目。練習時按「☆ 收藏」即可加入。</p></section>'}`;
+  view().onclick = async (e) => {
+    if (!e.target.closest('[data-act="go"]')) return;
+    const s = await startPractice(subjectId, 'fav', list.map((q) => q.id), `${subj.short}｜收藏練習`);
+    go(`#/practice/${s.id}`);
+  };
+}
+
+// ---------- 紀錄 ----------
+async function renderRecords() {
+  setTitle('紀錄');
+  const all = (await db.getAll('sessions')).sort((a, b) => b.createdAt - a.createdAt);
+  const kindName = (s) => (s.kind === 'practice' ? (s.mode === 'wrong' ? '錯題重練' : s.mode === 'fav' ? '收藏練習' : '分類練習') : s.kind === 'short' ? '短測驗' : s.partial ? '單節模擬' : '正式模擬考');
+  const summary = (s) => {
+    if (s.status !== 'done') return `<span class="tag">進行中</span> ${esc(sessionProgress(s))}`;
+    if (s.kind === 'practice') { const a = Object.values(s.answers); return `正確率 ${pct(a.filter((x) => x.correct).length, a.length)}%（${a.filter((x) => x.correct).length}/${a.length}）`; }
+    const r = s.result;
+    return `${r.sections.map((x) => `${esc(x.name)} ${x.score} 分`).join('、')}${r.passed === true ? ' <b class="ok">✓ 合格</b>' : r.passed === false ? ' <b class="ng">✗ 未合格</b>' : ''}`;
+  };
+  const statRows = S.catalog.subjects.map((s) => { const c = counts(s.id); return `<tr><td>${esc(s.short)}</td><td>${c.done}/${c.total}</td><td>${c.att ? c.acc + '%' : '—'}</td><td>${c.wrong}</td></tr>`; }).join('');
+  view().innerHTML = `<h1 class="page-title">作答紀錄</h1>
+    <section class="card"><h2>各科統計</h2><table class="tbl"><thead><tr><th>科目</th><th>已練</th><th>正確率</th><th>錯題</th></tr></thead><tbody>${statRows}</tbody></table></section>
+    <section class="card"><h2>練習與測驗</h2>
+    ${all.length ? `<ul class="records">${all.map((s) => `<li><a href="${s.status === 'done' ? `#/result/${s.id}` : sessionLink(s)}" data-testid="record-item"><b>${esc(s.title)}</b><small>${kindName(s)}・${fmtDate(s.createdAt)}</small><span>${summary(s)}</span></a></li>`).join('')}</ul>` : '<p class="empty">尚無紀錄</p>'}
+    </section>`;
+}
+
+// ---------- 題庫頁 ----------
+async function renderBank() {
+  setTitle('題庫');
+  const imported = S.banks.filter((b) => b.meta?.imported);
+  const subjBlocks = S.catalog.subjects.map((s) => {
+    const c = counts(s.id);
+    const versions = s.officialBanks ? `<h4>官方題庫版本與適用日期</h4><ul class="small">${s.officialBanks.map((v) => `<li><b>${esc(v.version)}</b>：${esc(v.effectiveFrom)} 起${v.effectiveTo ? `至 ${esc(v.effectiveTo)} 止` : ''}。${esc(v.note)}</li>`).join('')}</ul>
+      <label class="field">我的應考日期（依此選擇適用版本）<input type="date" data-exam-date="${s.id}" value="${esc(S.settings.examDate?.[s.id] || '')}" data-testid="exam-date-${s.id}"></label>
+      <p class="small" data-applies="${s.id}">${appliesText(s)}</p>` : '';
+    const periods = s.officialPeriods ? `<h4>官方歷屆期別</h4><ul class="small">${s.officialPeriods.map((p) => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.period)} 試題與答案（台灣金融研訓院）</a></li>`).join('')}</ul>${s.officialNotice ? `<p class="small muted">${esc(s.officialNotice)}</p>` : ''}` : '';
+    return `<section class="card" data-testid="bank-${s.id}"><h2>${s.icon} ${esc(s.name)}</h2>
+      <table class="tbl small"><thead><tr><th>來源</th><th>可用題數</th></tr></thead><tbody>
+      ${Object.entries(SOURCE_TYPES).map(([k, v]) => `<tr><td>${sourceBadge(k)}</td><td>${c.bySource[k]}</td></tr>`).join('')}
+      ${c.pending ? `<tr><td>待審（不列入練習）</td><td>${c.pending}</td></tr>` : ''}</tbody></table>
+      <p class="small"><b>官方題收錄狀況：</b>${esc(s.officialStatus)}</p>
+      ${versions}${periods}
+      <h4>官方連結</h4><ul class="small">${s.officialLinks.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a></li>`).join('')}</ul>
+    </section>`;
+  }).join('');
+  view().innerHTML = `<h1 class="page-title">題庫與離線</h1>
+    ${offlineBadge()}
+    <section class="card"><h2>匯入自己有權使用的題庫</h2>
+      <p class="small">匯入的題庫與作答紀錄只存在這台裝置的瀏覽器（IndexedDB），不會上傳；分享網址給別人時，對方只會看到公開站內容。</p>
+      <form id="import-form" class="form">
+        <label class="field">檔案（JSON 或 CSV）<input type="file" name="file" accept=".json,.csv,application/json,text/csv" data-testid="import-file"></label>
+        <details class="small"><summary>CSV 需要的補充資訊</summary>
+          <label class="field">科目<select name="subject">${S.catalog.subjects.map((s) => `<option value="${s.id}">${esc(s.short)}</option>`).join('')}</select></label>
+          <label class="field">來源類型<select name="sourceType">${Object.entries(SOURCE_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+          <label class="field">題庫代號（英數字）<input name="bankId" value="my-bank"></label>
+          <label class="field">版本或期別<input name="version" placeholder="例：116年1月1日起適用版／第63期"></label>
+        </details>
+        <button class="btn primary big" type="submit" data-testid="import-submit">匯入</button>
+      </form>
+      <p class="small">格式範例：<a href="samples/import-sample.json" download>JSON 範例</a>・<a href="samples/import-sample.csv" download>CSV 範例</a></p>
+      <div id="import-log" class="small"></div>
+      ${imported.length ? `<h4>已匯入</h4><ul class="records">${imported.map((b) => `<li><div><b>${esc(b.meta.title)}</b><small>${esc(SOURCE_TYPES[b.meta.sourceType])}・${esc(subjectOf(b.meta.subject)?.short || '')}・${b.questions.length} 題${b.meta.version ? '・' + esc(b.meta.version) : ''}</small></div><button class="btn small" data-act="del-bank" data-id="${esc(b.id)}">刪除</button></li>`).join('')}</ul>` : ''}
+    </section>
+    ${subjBlocks}
+    <section class="card"><h2>資料管理</h2>
+      <p class="small">題庫版本 ${esc(S.catalog.dataVersion)}。App 或題庫更新時會提示重新載入，作答紀錄、錯題與收藏都會保留。</p>
+      <button class="btn" data-act="reset" data-testid="reset">清除所有作答紀錄</button></section>`;
+
+  view().querySelectorAll('[data-exam-date]').forEach((inp) => inp.addEventListener('change', async () => {
+    S.settings.examDate = { ...(S.settings.examDate || {}), [inp.dataset.examDate]: inp.value };
+    await db.kvSet('settings', S.settings);
+    document.querySelector(`[data-applies="${inp.dataset.examDate}"]`).textContent = appliesText(subjectOf(inp.dataset.examDate));
+  }));
+  document.getElementById('import-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const file = fd.get('file');
+    const log = document.getElementById('import-log');
+    if (!file || !file.size) { log.innerHTML = '<p class="ng">請先選擇檔案</p>'; return; }
+    try {
+      const text = await file.text();
+      const obj = file.name.toLowerCase().endsWith('.csv')
+        ? csvToImport(text, { id: fd.get('bankId'), subject: fd.get('subject'), sourceType: fd.get('sourceType'), title: file.name, version: fd.get('version'), period: fd.get('version') })
+        : JSON.parse(text);
+      const res = await importBank(obj);
+      log.innerHTML = `<p class="${res.ok ? 'ok' : 'ng'}">${esc(res.message)}</p>${res.details.length ? `<details><summary>明細（${res.details.length}）</summary><ul>${res.details.slice(0, 50).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></details>` : ''}`;
+      if (res.ok) setTimeout(() => { if (location.hash === '#/bank') renderBank(); }, 1200);
+    } catch (err) { log.innerHTML = `<p class="ng">匯入失敗：${esc(err.message)}</p>`; }
+  });
+  view().onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'del-bank') {
+      if (!confirm('確定刪除這份匯入題庫？（作答紀錄會保留，但題目將無法再練習）')) return;
+      await db.del('banks', b.dataset.id); await loadState(); renderBank();
+    } else if (b.dataset.act === 'reset') {
+      if (!confirm('確定清除所有作答紀錄、錯題本、收藏與進度？題庫不會刪除。')) return;
+      for (const st of ['qstats', 'attempts', 'favs', 'sessions']) await db.clear(st);
+      await db.kvSet('lastSessionId', null); await loadState(); toast('已清除作答紀錄'); renderBank();
+    }
+  };
+}
+function appliesText(s) {
+  const d = S.settings.examDate?.[s.id];
+  if (!d) return '尚未設定應考日期：練習與模擬考會使用所有已匯入的官方版本。';
+  const v = s.officialBanks.find((x) => d >= x.effectiveFrom && (!x.effectiveTo || d <= x.effectiveTo));
+  return v ? `應考日期 ${d} 適用：${v.version}。不適用此日期的已匯入官方題庫將不列入練習與模擬考。` : `應考日期 ${d} 沒有對應的官方版本。`;
+}
+
+async function importBank(obj) {
+  const n = normalizeImport(obj, S.catalog);
+  if (n.errors.length) return { ok: false, message: '格式錯誤，未匯入', details: n.errors };
+  const details = []; let bad = 0; let pending = 0;
+  const qs = n.questions.map((q) => {
+    const r = validateQuestion(q, { subject: subjectOf(q.subject) });
+    details.push(...r.warnings);
+    if (r.errors.length) { bad++; details.push(...r.errors); return { ...q, status: 'pending', reviewNote: r.errors.join('；') }; }
+    if (q.status === 'pending') pending++;
+    return q;
+  });
+  const ids = new Set();
+  for (const q of qs) { if (ids.has(q.id)) { details.push(`ID 重複：${q.id}`); q.status = 'pending'; bad++; } ids.add(q.id); }
+  await db.put('banks', { id: n.bank.id, meta: n.bank, questions: qs });
+  await loadState();
+  return { ok: true, message: `已匯入「${n.bank.title}」${qs.length} 題：可練習 ${qs.length - bad - pending} 題，列為待審 ${bad + pending} 題（待審題不進入練習與模擬考）。`, details };
+}
+
+// ---------- 加入主畫面 ----------
+function renderInstall() {
+  setTitle('加入主畫面');
+  view().innerHTML = `<h1 class="page-title">加入 iPhone 主畫面</h1>
+    <section class="card"><ol class="steps">
+      <li>用 <b>Safari</b> 開啟本站網址（其他瀏覽器可能沒有此功能）。</li>
+      <li>點畫面下方的 <b>分享</b> 按鈕（方框加向上箭頭 <span aria-hidden="true">⬆︎</span>）。</li>
+      <li>向下捲動，點 <b>加入主畫面</b>。</li>
+      <li>名稱保持「金融證照刷題站」，點右上角 <b>新增</b>。</li>
+      <li>從主畫面圖示開啟一次，等首頁顯示「✓ 離線使用已準備完成」。</li>
+      <li>之後開啟飛航模式，仍可刷題、看詳解、重練錯題、續考、交卷及查看紀錄。</li>
+    </ol>
+    <p class="small muted">作答紀錄存在這台 iPhone 的主畫面 App 中；Safari 分頁與主畫面 App 的資料互相獨立。若長時間未開啟，iOS 可能清除網站資料，建議定期開啟使用。</p></section>
+    ${offlineBadge()}`;
+}
+
+// ---------- Service Worker 與離線狀態 ----------
+async function checkOffline() {
+  if (!('serviceWorker' in navigator)) { S.offline = { ready: false, detail: '此瀏覽器不支援離線功能' }; return refreshBadges(); }
+  const reg = await navigator.serviceWorker.ready;
+  const ask = () => new Promise((resolve) => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => resolve(null), 4000);
+    ch.port1.onmessage = (e) => { clearTimeout(t); resolve(e.data); };
+    (navigator.serviceWorker.controller || reg.active).postMessage({ type: 'STATUS' }, [ch.port2]);
+  });
+  const st = await ask();
+  const banksOk = S.catalog.banks.every((b) => S.banks.some((x) => x.id === b.id));
+  if (st && st.ready && banksOk) S.offline = { ready: true, detail: '' };
+  else S.offline = { ready: false, detail: st ? `離線資源下載中（${st.cached}/${st.total}）…` : '離線資源準備中…' };
+  refreshBadges();
+  if (!S.offline.ready) setTimeout(checkOffline, 2000);
+}
+function refreshBadges() {
+  document.querySelectorAll('[data-testid="offline-status"]').forEach((el) => { el.outerHTML = offlineBadge(); });
+}
+function showUpdateBanner(worker) {
+  S.swWaiting = worker;
+  const b = document.getElementById('update-banner');
+  b.hidden = false;
+  b.onclick = () => { b.textContent = '更新中…'; worker.postMessage({ type: 'SKIP_WAITING' }); };
+}
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(w);
+        if (w.state === 'activated') checkOffline();
+      });
+    });
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (S.swWaiting && !reloading) { reloading = true; location.reload(); } });
+    setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+  } catch (e) { console.warn('SW 註冊失敗', e); }
+}
+
+// ---------- 啟動 ----------
+async function boot() {
+  registerSW();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  S.catalog = await loadCatalog();
+  S.subjects = Object.fromEntries(S.catalog.subjects.map((s) => [s.id, s]));
+  let updated = false;
+  try { updated = await installBundled(S.catalog); } catch (e) { console.warn(e); }
+  await loadState();
+  if (!S.banks.length) throw new Error('尚未下載題庫，請連線後重新開啟。');
+  if (updated) toast(`題庫已更新至 ${S.catalog.dataVersion}，作答紀錄已保留`, 4000);
+  await sweepExpired();
+  window.addEventListener('hashchange', route);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sweepExpired().then(() => { if (location.hash.startsWith('#/exam/')) route(); }); });
+  await route();
+  checkOffline();
+}
+boot().catch((e) => { console.error(e); view().innerHTML = `<section class="card"><h2>無法啟動</h2><p>${esc(e.message)}</p></section>`; });
+
+// 測試用：暴露少量狀態（不影響使用）
+window.__finQuiz = { S, db };

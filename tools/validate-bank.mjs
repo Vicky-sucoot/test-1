@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// 題庫驗證指令
+//   node tools/validate-bank.mjs                 驗證站內題庫（三科原創題各 100 題等）
+//   node tools/validate-bank.mjs <匯入檔.json>   驗證準備匯入的題庫檔
+// 任何錯誤 → 結束碼 1；待審題列出但不計入已完成題數。
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validateQuestion, findNearDuplicates, normalizeImport, csvToImport } from '../docs/js/schema.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const catalog = JSON.parse(readFileSync(join(root, 'docs/data/catalog.json'), 'utf8'));
+const subj = Object.fromEntries(catalog.subjects.map((s) => [s.id, s]));
+const errors = [];
+const warnings = [];
+const ok = (m) => console.log(`  ✓ ${m}`);
+
+function checkBundled() {
+  const allIds = new Map();
+  let completed = 0;
+  for (const b of catalog.banks) {
+    const data = JSON.parse(readFileSync(join(root, 'docs', b.file), 'utf8'));
+    const s = subj[b.subject];
+    console.log(`\n【${s.name}】${b.file}`);
+    if (data.format !== 'fin-quiz-bank/v1') errors.push(`${b.file}：format 應為 fin-quiz-bank/v1`);
+    const qs = data.questions;
+    for (const q of qs) {
+      const r = validateQuestion(q, { subject: s });
+      errors.push(...r.errors); warnings.push(...r.warnings);
+      if (allIds.has(q.id)) errors.push(`ID 重複：${q.id}（亦見於 ${allIds.get(q.id)}）`);
+      allIds.set(q.id, b.file);
+    }
+    const originals = qs.filter((q) => q.sourceType === 'original');
+    const pending = originals.filter((q) => q.status === 'pending');
+    const active = originals.filter((q) => q.status !== 'pending');
+    const nos = active.map((q) => q.no).sort();
+    const expected = Array.from({ length: 100 }, (_, i) => String(i + 1).padStart(3, '0'));
+    const missing = expected.filter((n) => !nos.includes(n));
+    const extra = nos.filter((n) => !expected.includes(n));
+    const dupNo = nos.filter((n, i) => nos.indexOf(n) !== i);
+    if (active.length !== 100) errors.push(`${s.name}：可使用的原創題應為 100 題，實際 ${active.length} 題`);
+    else ok('可使用的原創題 100 題');
+    if (missing.length || extra.length || dupNo.length) errors.push(`${s.name}：編號不連續（缺 ${missing.join(',') || '無'}；多 ${extra.join(',') || '無'}；重複 ${dupNo.join(',') || '無'}）`);
+    else ok('編號 001–100 連續且不重複');
+    if (pending.length) console.log(`  ⚠ 待審 ${pending.length} 題（不計入完成題數、不進入正式練習與模擬考）：${pending.map((q) => q.id).join(', ')}`);
+    // 章節分布
+    for (const p of s.parts) {
+      const inPart = active.filter((q) => q.part === p.id);
+      const dist = p.chapters.map((c) => `${c} ${inPart.filter((q) => q.chapter === c).length}`).join('、');
+      const empty = p.chapters.filter((c) => !inPart.some((q) => q.chapter === c));
+      if (empty.length) errors.push(`${s.name}：章節沒有題目：${empty.join('、')}`);
+      console.log(`  · ${p.name} ${inPart.length} 題：${dist}`);
+    }
+    const types = ['基礎觀念', '情境判斷', '易混淆規定'].map((t) => `${t} ${active.filter((q) => q.qtype === t).length}`).join('、');
+    console.log(`  · 題型：${types}`);
+    const dist = [0, 1, 2, 3].map((i) => active.filter((q) => q.answer === i).length).join('/');
+    console.log(`  · 正解分布 A/B/C/D：${dist}`);
+    const legal = active.filter((q) => q.legalBasis && q.legalBasis.length).length;
+    console.log(`  · 附法規依據與查核日期：${legal} 題`);
+    const near = findNearDuplicates(active, 0.6);
+    if (near.length) {
+      for (const p of near) warnings.push(`${s.name} 題幹高度相似（${p.score}）：${p.a} ↔ ${p.b}`);
+    } else ok('無題幹高度相似的重複題（雙字組相似度 < 0.6）');
+    const emptyField = active.filter((q) => !q.explanation || !q.trap);
+    if (!emptyField.length) ok('白話詳解、易誤選說明、來源欄位齊全');
+    completed += active.length;
+  }
+  console.log(`\n已完成可使用原創題合計：${completed} 題`);
+}
+
+function checkImportFile(path) {
+  const text = readFileSync(path, 'utf8');
+  let obj;
+  if (path.endsWith('.csv')) obj = csvToImport(text, { id: 'csv', subject: process.argv[3] || 'ethics', sourceType: process.argv[4] || 'official_bank', title: path });
+  else obj = JSON.parse(text);
+  const n = normalizeImport(obj, catalog);
+  errors.push(...n.errors);
+  if (!n.bank) return;
+  console.log(`匯入檔：${n.bank.title}（${n.bank.subject}，${n.bank.sourceType}），共 ${n.questions.length} 題`);
+  const ids = new Set();
+  for (const q of n.questions) {
+    const r = validateQuestion(q, { subject: subj[q.subject] });
+    errors.push(...r.errors); warnings.push(...r.warnings);
+    if (ids.has(q.id)) errors.push(`ID 重複：${q.id}`);
+    ids.add(q.id);
+  }
+  const pending = n.questions.filter((q) => q.status === 'pending').length;
+  const excluded = n.questions.filter((q) => q.excludeFromMock).length;
+  console.log(`  待審 ${pending} 題、排除於現行模擬考 ${excluded} 題`);
+}
+
+const file = process.argv[2];
+if (file) checkImportFile(file); else checkBundled();
+if (warnings.length) { console.log(`\n提醒 ${warnings.length} 項：`); warnings.forEach((m) => console.log(`  ⚠ ${m}`)); }
+if (errors.length) {
+  console.log(`\n✗ 驗證失敗，錯誤 ${errors.length} 項：`);
+  errors.forEach((m) => console.log(`  ✗ ${m}`));
+  process.exit(1);
+}
+console.log('\n✓ 題庫驗證通過');
