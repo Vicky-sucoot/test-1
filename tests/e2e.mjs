@@ -64,7 +64,7 @@ await check('公開站首次載入：標題、三科入口與「離線使用已�
   assert((await page.locator('.subject-card').count()) === 3, '科目入口不是 3 個');
   await page.waitForSelector('.offline.ok', { timeout: 20000 });
   const manifest = await page.getAttribute('link[rel=manifest]', 'href');
-  const m = await (await page.request.get(new URL(manifest, BASE).href)).json();
+  const m = await page.evaluate((u) => fetch(u).then((r) => r.json()), manifest);
   assert(m.name === '金融證照刷題站' && m.short_name === '金融證照刷題站', 'manifest 名稱不符');
   assert(await page.getAttribute('meta[name="apple-mobile-web-app-title"]', 'content') === '金融證照刷題站', 'iOS 主畫面名稱不符');
 });
