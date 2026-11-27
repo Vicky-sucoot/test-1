@@ -7,7 +7,7 @@
   "scripts": {
     "build:bank": "node tools/build-bank.mjs",
     "validate": "node tools/validate-bank.mjs",
-    "build": "node tools/build-bank.mjs && node tools/validate-bank.mjs && node tools/gen-sw-manifest.mjs",
+    "build": "node tools/build-bank.mjs && node tools/build-official.mjs && node tools/validate-bank.mjs && node tools/gen-sw-manifest.mjs",
     "start": "node tools/serve.mjs",
     "test": "node tests/e2e.mjs"
   },

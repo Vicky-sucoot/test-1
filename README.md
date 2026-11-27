@@ -6,7 +6,7 @@
 - 信託業業務人員信託業務專業測驗（一般測驗）
 - 人身保險業務員資格測驗
 
-內建三科各 300 題原創模擬題（共 900 題），每題附白話詳解與易誤選說明；涉及法規的題目附條文連結與查核日期。官方題的收錄狀況見 [OFFICIAL_SOURCES.md](OFFICIAL_SOURCES.md)。
+內建三科各 300 題原創模擬題（共 900 題），以及證基會「金融市場常識與職業道德」官方題庫 1,174 題（116年版 Part I 558 題、113年版 Part II 616 題，皆附編寫解析），每題附白話詳解與易誤選說明；涉及法規的題目附條文連結與查核日期。官方題的收錄狀況見 [OFFICIAL_SOURCES.md](OFFICIAL_SOURCES.md)。
 
 ## 功能
 
@@ -46,6 +46,8 @@ npm start
 | `docs/data/banks/*-original.json` | 獨立題庫資料檔（App 實際載入） |
 | `docs/data/catalog.json` | 科目、章節、考試規則、官方來源與版本 |
 | `docs/samples/import-sample.json`、`.csv` | 匯入格式範例 |
+
+官方題庫來源在 `bank-src/official/`（PDF 解析結果與每題解析 TSV），由 `tools/build-official.mjs` 產生 `docs/data/banks/ethics-sfi*.json`。
 
 修改原稿後，用下面的指令重建題庫並更新 Service Worker 快取清單：
 

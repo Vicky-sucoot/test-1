@@ -78,7 +78,11 @@ await check('分類練習：依練習區、來源、章節篩選題數正確', a
   await page.selectOption('select[name=chapter]', '保密原則');
   assert(await page.textContent('#avail') === '21', '保密原則應為 21 題');
   await page.selectOption('select[name=source]', 'official_bank');
-  assert(await page.textContent('#avail') === '0', '未匯入官方題時應為 0');
+  const offCount = await page.evaluate(() => [...window.__finQuiz.S.q.values()].filter((q) => q.sourceType === 'official_bank' && q.chapter === '保密原則').length);
+  assert(offCount > 0 && await page.textContent('#avail') === String(offCount), `官方公開題庫保密原則題數不符（${offCount}）`);
+  await page.selectOption('select[name=chapter]', '');
+  await page.check('input[name=part][value=market]', { force: true });
+  assert(await page.textContent('#avail') === '558', '官方公開題庫金融市場常識應為 558 題');
 });
 
 let firstWrongQid = null;

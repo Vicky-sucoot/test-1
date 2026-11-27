@@ -1,7 +1,7 @@
 {
   "format": "fin-quiz-catalog/v1",
   "appName": "金融證照刷題站",
-  "dataVersion": "2026.11.27-2",
+  "dataVersion": "2026.11.27-3",
   "checkedDate": "2026-11-27",
   "subjects": [
     {
@@ -77,18 +77,18 @@
           "version": "111年7月1日起適用版",
           "effectiveFrom": "2022-07-01",
           "effectiveTo": "2026-12-31",
-          "note": "新版題庫增列金融科技、普惠金融、金融詐騙與ESG相關領域試題，自111年7月1日起正式適用（台灣金融研訓院證照頁公告）。",
+          "note": "新版題庫增列金融科技、普惠金融、金融詐騙與ESG相關領域試題，自111年7月1日起正式適用（台灣金融研訓院證照頁公告）。 本站未收錄此版本 Part I；Part II 職業道德收錄使用者提供之113年版檔案（不設適用期間）。",
           "url": "https://webline.sfi.org.tw/T/ethics/download.asp"
         },
         {
           "version": "116年1月1日起適用更新版",
           "effectiveFrom": "2027-01-01",
           "effectiveTo": null,
-          "note": "台灣金融研訓院公告：題庫試題已酌修更新，更新版題庫自116年1月1日起正式適用。",
+          "note": "台灣金融研訓院公告：題庫試題已酌修更新，更新版題庫自116年1月1日起正式適用。本站已收錄其 Part I 金融市場常識 558 題。",
           "url": "https://www.tabf.org.tw/License.aspx"
         }
       ],
-      "officialStatus": "公開站未內建官方題庫：證基會題庫專區於查核期間無法連線，未能核對其公開重製與使用條件；請由官方連結下載後，於「題庫」頁匯入自己有權使用的題庫。",
+      "officialStatus": "已收錄證基會「金融市場常識與職業道德」題庫 1,174 題（題目、選項與官方答案依使用者提供之 PDF 檔案）：Part I 金融市場常識 558 題（116年1月1日起適用更新版，檔案製作日 2026-10-30）、Part II 職業道德 616 題（113年版檔案，製作日 2024-05-31）。每題附本站編寫解析。證基會題庫下載區於查核期間無法連線，未能另行核對其公開重製條件；本站依使用者指示收錄並標明出處。116年版 Part I 設定自 2027-01-01 起適用：在題庫頁設定應考日期早於該日時，這批題目不會列入練習與模擬考。",
       "officialLinks": [
         {
           "title": "證基會「金融市場常識與職業道德」題庫下載區",
@@ -309,6 +309,20 @@
       "file": "data/banks/life-original.json",
       "sourceType": "original",
       "title": "人身保險業務員 原創模擬題"
+    },
+    {
+      "id": "ethics-sfi116-market",
+      "subject": "ethics",
+      "file": "data/banks/ethics-sfi116-market.json",
+      "sourceType": "official_bank",
+      "title": "證基會題庫 Part I 金融市場常識（116年1月1日起適用更新版）"
+    },
+    {
+      "id": "ethics-sfi113-ethics",
+      "subject": "ethics",
+      "file": "data/banks/ethics-sfi113-ethics.json",
+      "sourceType": "official_bank",
+      "title": "證基會題庫 Part II 職業道德（113年版檔案）"
     }
   ],
   "originalTarget": 300

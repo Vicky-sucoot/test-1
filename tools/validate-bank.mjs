@@ -33,6 +33,22 @@ function checkBundled() {
       if (allIds.has(q.id)) errors.push(`ID 重複：${q.id}（亦見於 ${allIds.get(q.id)}）`);
       allIds.set(q.id, b.file);
     }
+    if (b.sourceType !== 'original') {
+      // 官方題庫：檢查官方欄位、答案與詳解覆蓋率；不列入原創題數
+      const act = qs.filter((q) => q.status !== 'pending');
+      const noExp = act.filter((q) => !q.explanation);
+      const nos = qs.map((q) => Number(q.official?.originalNo));
+      const gaps = Array.from({ length: Math.max(...nos) }, (_, i) => i + 1).filter((n) => !nos.includes(n));
+      console.log(`  · ${data.bank.title}：${qs.length} 題（版本：${data.bank.version}${data.bank.effectiveFrom ? `，${data.bank.effectiveFrom} 起適用` : ''}）`);
+      if (gaps.length) warnings.push(`${b.file}：原題號不連續，缺 ${gaps.slice(0, 20).join(',')}`);
+      else ok(`原題號 1–${Math.max(...nos)} 連續`);
+      if (noExp.length) errors.push(`${b.file}：${noExp.length} 題缺少詳解`); else ok('每題皆附編寫解析');
+      for (const p of s.parts) {
+        const inPart = act.filter((q) => q.part === p.id);
+        if (inPart.length) console.log(`  · ${p.name} ${inPart.length} 題：${p.chapters.map((c) => `${c} ${inPart.filter((q) => q.chapter === c).length}`).join('、')}`);
+      }
+      continue;
+    }
     const originals = qs.filter((q) => q.sourceType === 'original');
     const pending = originals.filter((q) => q.status === 'pending');
     const active = originals.filter((q) => q.status !== 'pending');

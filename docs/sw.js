@@ -1,10 +1,12 @@
 /* 金融證照刷題站 Service Worker：預先快取全部 App 檔案與題庫，離線冷啟動 */
 // <precache> 由 tools/gen-sw-manifest.mjs 產生，請勿手改
-const VERSION = '3689024adfff';
+const VERSION = '129cf05c19bd';
 const PRECACHE = [
   "./",
   "css/app.css",
   "data/banks/ethics-original.json",
+  "data/banks/ethics-sfi113-ethics.json",
+  "data/banks/ethics-sfi116-market.json",
   "data/banks/life-original.json",
   "data/banks/trust-original.json",
   "data/catalog.json",
