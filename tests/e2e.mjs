@@ -126,9 +126,14 @@ await check('內建人身保險國考試題：期別篩選、法規修訂題顯�
   await page.selectOption('select[name=source]', 'official_past');
   await page.selectOption('select[name=period]', '113年 人身保險代理人普考');
   assert(await page.textContent('#avail') === '160', '人身保險代理人普考測驗題應為 160 題');
-  for (const y of ['114', '115']) {
+  for (const y of ['111', '112', '114', '115']) {
     await page.selectOption('select[name=period]', `${y}年 人身保險代理人普考`);
     assert(await page.textContent('#avail') === '160', `${y}年人身保險代理人普考測驗題應為 160 題`);
+  }
+  // 經紀人：與代理人共用或重複的題目併入同一題，依「亦見於」計入經紀人期別，每期仍為 160 題
+  for (const y of ['113', '114', '115']) {
+    await page.selectOption('select[name=period]', `${y}年 人身保險經紀人普考`);
+    assert(await page.textContent('#avail') === '160', `${y}年人身保險經紀人普考測驗題應為 160 題`);
   }
   const r = await page.evaluate(() => {
     const { S, isRight } = window.__finQuiz;
@@ -139,7 +144,7 @@ await check('內建人身保險國考試題：期別篩選、法規修訂題顯�
   assert(r.multi === 'false,true,false,true', `多重給分判定不符：${r.multi}`);
   await page.goto(BASE + '#/exam-intro/life');
   await page.waitForSelector('[data-testid="start-mock"]');
-  assert((await page.textContent('main')).includes('共 5 題'), '人身保險模擬考應排除法規修訂與答案疑義題 5 題（113年 4 題、114年 1 題）');
+  assert((await page.textContent('main')).includes('共 12 題'), '人身保險模擬考應排除法規修訂與答案疑義題 12 題');
 });
 
 await check('申論題頁：人身保險國考與信託、金融常識原創申論題、擬答存在本機、出題分析與參考解答', async () => {
@@ -147,7 +152,7 @@ await check('申論題頁：人身保險國考與信託、金融常識原創申�
   await page.waitForSelector('[data-testid="essay-entry"]');
   await page.click('[data-testid="essay-entry"]');
   await page.waitForSelector('[data-testid="essay-item"]');
-  assert(await page.locator('[data-testid="essay-item"]').count() === 24, '人身保險申論題應為 24 題（113–115年各 8 題）');
+  assert(await page.locator('[data-testid="essay-item"]').count() === 58, '人身保險申論題應為 58 題（代理人 111–115年各 8 題、經紀人 113–115年各 6 題）');
   await page.click('[data-testid="essay-item"] >> nth=0');
   await page.waitForSelector('[data-testid="essay"]');
   await page.fill('[data-testid="essay-draft"]', '我的擬答：第30條、第33條、第29條');
@@ -159,7 +164,7 @@ await check('申論題頁：人身保險國考與信託、金融常識原創申�
   await page.click('[data-testid="essay-analysis"] summary');
   await page.click('[data-testid="essay-answer"] summary');
   const txt = await page.textContent('[data-testid="essay-answer"]');
-  assert(txt.includes('編寫解答') && txt.includes('保險法第33條') && (await page.locator('.essay-answer h3').count()) >= 3, '參考解答或法規依據未顯示');
+  assert(txt.includes('編寫解答') && txt.includes('保險法第119條') && (await page.locator('.essay-answer h3').count()) >= 3, '參考解答或法規依據未顯示');
   await page.click('[data-testid="essay-next"]');
   await page.waitForFunction(() => location.hash.endsWith('1302-2'));
   // 信託：官方無申論題，提供原創申論題並標示「原創模擬題」

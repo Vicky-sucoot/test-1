@@ -55,8 +55,15 @@ if len(sys.argv) > 3:
         else: ans[i] = '#'
     # 依備註更正：「第27題答Ｃ給分，第39題答Ｂ或Ｄ者均給分」
     full = note.translate(str.maketrans('ＡＢＣＤ', 'ABCD'))
-    for no, opts in re.findall(r'第(\d+)題答([A-D](?:或[A-D])*)', full):
-        ans[int(no) - 1] = opts.replace('或', '、')
+    # 「第18題答Ｂ或Ｃ或BC者均給分」：拆成不重複的字母；「第22題一律給分」：四個選項皆給分
+    for no, opts in re.findall(r'第(\d+)題答([A-D]+(?:或[A-D]+)*)', full):
+        letters = []
+        for tok in opts.split('或'):
+            for ch in tok:
+                if ch not in letters: letters.append(ch)
+        ans[int(no) - 1] = '、'.join(letters)
+    for no in re.findall(r'第(\d+)題一律給分', full):
+        ans[int(no) - 1] = 'A、B、C、D'
 if len(ans) != len(qs): raise SystemExit(f'題數 {len(qs)} 與答案數 {len(ans)} 不符')
 for q, a in zip(qs, ans):
     if '#' in a: raise SystemExit(f'第{q["no"]}題更正答案未解析')

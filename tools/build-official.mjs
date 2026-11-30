@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lawRefs } from './law-refs.mjs';
+import { isDuplicateQuestion } from '../docs/js/schema.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SFI_URL = 'https://webline.sfi.org.tw/T/ethics/download.asp';
@@ -125,7 +126,7 @@ for (const p of TRUST_PERIODS) {
       };
       if (part.id === 'law' && p.yi) {
         item.official.alsoIn = [{
-          period: p.yi.period, originalNo: String(q.no),
+          period: p.yi.period, originalNo: String(q.no), samePaper: true,
           url: `https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=${p.yi.phid}`,
           pdf: `https://service.tabf.org.tw/BEExam/Doc/ExamHistoryEdit/${p.yi.pdf}-1.pdf`,
           answerPdf: `https://service.tabf.org.tw/BEExam/Doc/ExamHistoryEdit/${p.yi.pdf}-2.pdf`,
@@ -163,73 +164,119 @@ const LIFE_CH = {
   契: ['law', '人身保險契約'], 條: ['law', '人身保險契約條款'], 稅: ['law', '人身保險與稅法'], 權: ['law', '保戶權益相關重要法律介紹'], 員: ['law', '保險業務員管理規則的認識'],
 };
 const MOEX_CHECKED = '2026-11-30';
-const MOEX_YEARS = [
-  { y: '113', code: '113050', ad: 2024 },
-  { y: '114', code: '114050', ad: 2025 },
-  { y: '115', code: '115050', ad: 2026 },
-];
-const MOEX_PAPERS = [
+// 考選部保險代理經紀公證人普通考試：c=302 人身保險代理人、c=304 人身保險經紀人
+// shared：同一份試卷（保險學概要兩類科共用），併入代理人同一題並標示亦見於經紀人期別
+const AGENT_PAPERS = [
   { s: '0706', code: '1302', name: '保險法規概要' },
   { s: '0714', code: '2302', name: '保險學概要' },
   { s: '0718', code: '3302', name: '人身保險經營概要' },
   { s: '0724', code: '4302', name: '人身保險實務概要' },
 ];
+const BROKER_PAPERS = [
+  { s: '0707', code: '1304', name: '保險法規概要' },
+  { s: '0714', code: '2302', name: '保險學概要', shared: true },
+  { s: '0720', code: '3304', name: '人身風險管理概要' },
+  { s: '0726', code: '4304', name: '人身保險行銷概要' },
+];
+const MOEX_EXAMS = [
+  { y: '111', code: '111060', ad: 2022, cls: '302', label: '人身保險代理人', papers: AGENT_PAPERS },
+  { y: '112', code: '112060', ad: 2023, cls: '302', label: '人身保險代理人', papers: AGENT_PAPERS },
+  { y: '113', code: '113050', ad: 2024, cls: '302', label: '人身保險代理人', papers: AGENT_PAPERS },
+  { y: '113', code: '113050', ad: 2024, cls: '304', label: '人身保險經紀人', papers: BROKER_PAPERS },
+  { y: '114', code: '114050', ad: 2025, cls: '302', label: '人身保險代理人', papers: AGENT_PAPERS },
+  { y: '114', code: '114050', ad: 2025, cls: '304', label: '人身保險經紀人', papers: BROKER_PAPERS },
+  { y: '115', code: '115050', ad: 2026, cls: '302', label: '人身保險代理人', papers: AGENT_PAPERS },
+  { y: '115', code: '115050', ad: 2026, cls: '304', label: '人身保險經紀人', papers: BROKER_PAPERS },
+];
 const LIFE_DIR = join(root, 'bank-src/official/life');
-const moexPage = (yr) => `https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=${yr.ad}&e=${yr.code}`;
-const moexFile = (yr, t, s) => `https://wwwq.moex.gov.tw/exam/wHandExamQandA_File.ashx?t=${t}&code=${yr.code}&c=302&s=${s}&q=1`;
+const moexPage = (ex) => `https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=${ex.ad}&e=${ex.code}`;
+const moexFile = (ex, t, s) => `https://wwwq.moex.gov.tw/exam/wHandExamQandA_File.ashx?t=${t}&code=${ex.code}&c=${ex.cls}&s=${s}&q=1`;
+// 檔名：moex<年>-<類科>-<科目>（舊檔 113–115 代理人為 moex<年>-<科目>）
+const moexSrc = (ex, s, ext) => {
+  const a = join(LIFE_DIR, `moex${ex.y}-${ex.cls}-${s}${ext}`);
+  try { readFileSync(a); return a; } catch { return join(LIFE_DIR, `moex${ex.y}-${s}${ext}`); }
+};
 const overrides = JSON.parse(readFileSync(join(LIFE_DIR, 'overrides.json'), 'utf8'));
-for (const yr of MOEX_YEARS) {
-  const period = `${yr.y}年 人身保險代理人普考`;
-  const questions = [];
-  for (const paper of MOEX_PAPERS) {
-    const src = JSON.parse(readFileSync(join(LIFE_DIR, `moex${yr.y}-${paper.s}-questions.json`), 'utf8'));
+const moexBuilt = []; // 已建立的題目（供類科間重複題合併）
+const moexBanks = [];
+for (const ex of MOEX_EXAMS) {
+  const period = `${ex.y}年 ${ex.label}普考`;
+  const questions = []; const merged = [];
+  for (const paper of ex.papers) {
+    const subjectPart = `${paper.name}（試題代號${paper.code}）`;
+    const src = JSON.parse(readFileSync(moexSrc(ex, paper.s, '-questions.json'), 'utf8'));
+    const alsoEntry = (q) => ({ period, subjectPart, originalNo: String(q.no), url: moexPage(ex), pdf: moexFile(ex, 'Q', paper.s), answerPdf: moexFile(ex, src.correctionNote ? 'M' : 'S', paper.s) });
+    // 與先前類科同一份試卷：整份併入
+    if (paper.shared) {
+      const agent = moexBuilt.filter((q) => q.official.period === `${ex.y}年 人身保險代理人普考` && q.official.subjectPart.startsWith(paper.name));
+      for (const q of src.questions) {
+        const k = agent.find((x) => x.official.originalNo === String(q.no));
+        if (!k) throw new Error(`${period} ${paper.name} 第${q.no}題找不到共用試卷的對應題目`);
+        (k.official.alsoIn ||= []).push({ ...alsoEntry(q), samePaper: true });
+        merged.push({ id: `${period}-${paper.code}-${q.no}`, originalNo: String(q.no), subjectPart, keptId: k.id, keptSource: `${k.official.period} ${k.official.subjectPart} 第${k.official.originalNo}題` });
+      }
+      continue;
+    }
     const exp = new Map();
-    for (const line of readFileSync(join(LIFE_DIR, `moex${yr.y}-${paper.s}.tsv`), 'utf8').split('\n')) {
+    let tsv = '';
+    try { tsv = readFileSync(moexSrc(ex, paper.s, '.tsv'), 'utf8'); } catch { tsv = ''; }
+    for (const line of tsv.split('\n')) {
       if (!line.trim() || line.startsWith('#')) continue;
       const [no, code, basis, text] = line.split('\t');
-      if (!LIFE_CH[code]) throw new Error(`${yr.y} ${paper.name} 第${no}題章節代碼不正確：${code}`);
-      if (!text) throw new Error(`${yr.y} ${paper.name} 第${no}題缺少解析`);
+      if (code === '=') continue; // 重複題，建置時併入既有題目
+      if (!LIFE_CH[code]) throw new Error(`${period} ${paper.name} 第${no}題章節代碼不正確：${code}`);
+      if (!text) throw new Error(`${period} ${paper.name} 第${no}題缺少解析`);
       exp.set(Number(no), { part: LIFE_CH[code][0], chapter: LIFE_CH[code][1], basis: basis === '-' ? '' : basis, text });
     }
     for (const q of src.questions) {
-      const e = exp.get(q.no);
-      if (!e) throw new Error(`${yr.y} ${paper.name} 第${q.no}題缺少解析`);
       const accepted = q.answer.split('、').map((x) => 'ABCD'.indexOf(x));
+      const probe = { subject: 'life', stem: q.stem, options: q.options, answer: accepted[0] };
+      const dupOf = moexBuilt.find((k) => isDuplicateQuestion(k, probe));
+      if (dupOf) {
+        (dupOf.official.alsoIn ||= []).push(alsoEntry(q));
+        merged.push({ id: `${period}-${paper.code}-${q.no}`, originalNo: String(q.no), subjectPart, keptId: dupOf.id, keptSource: `${dupOf.official.period} ${dupOf.official.subjectPart} 第${dupOf.official.originalNo}題` });
+        continue;
+      }
+      const e = exp.get(q.no);
+      if (!e) throw new Error(`${period} ${paper.name} 第${q.no}題缺少解析`);
       const item = {
-        id: `LIF-M${yr.y}-${paper.code}-${String(q.no).padStart(2, '0')}`,
+        id: `LIF-M${ex.y}-${paper.code}-${String(q.no).padStart(2, '0')}`,
         subject: 'life', part: e.part, chapter: e.chapter, sourceType: 'official_past',
         stem: q.stem, options: q.options, answer: accepted[0],
         explanation: e.text, explanationLabel: '編寫解析',
         official: {
-          url: moexPage(yr), pdf: moexFile(yr, 'Q', paper.s), answerPdf: moexFile(yr, src.correctionNote ? 'M' : 'S', paper.s),
-          version: period, period, subjectPart: `${paper.name}（試題代號${paper.code}）`,
-          originalNo: String(q.no), officialAnswer: accepted[0],
+          url: moexPage(ex), pdf: moexFile(ex, 'Q', paper.s), answerPdf: moexFile(ex, src.correctionNote ? 'M' : 'S', paper.s),
+          version: period, period, subjectPart, originalNo: String(q.no), officialAnswer: accepted[0],
         },
         status: 'active',
       };
-      if (accepted.length > 1) { item.acceptAnswers = accepted; item.official.officialAnswerText = accepted.map((i) => `(${'ABCD'[i]})`).join('或'); }
+      if (accepted.length > 1) { item.acceptAnswers = accepted; item.official.officialAnswerText = accepted.length === 4 ? '一律給分' : accepted.map((i) => `(${'ABCD'[i]})`).join('或'); }
       if (e.basis) { item.legalBasis = lawRefs(e.basis); item.checkedDate = MOEX_CHECKED; }
-      const ov = overrides[`${yr.y}-${paper.s}-${q.no}`];
+      const ov = overrides[`${ex.y}-${ex.cls === '302' ? '' : ex.cls + '-'}${paper.s}-${q.no}`];
       if (ov) {
         if (ov.currentRule) { item.currentRule = ov.currentRule; item.excludeFromMock = true; }
         if (ov.excludeFromMock) item.excludeFromMock = true;
         if (ov.reviewNote) item.reviewNote = ov.reviewNote;
       }
-      questions.push(item);
+      questions.push(item); moexBuilt.push(item);
     }
   }
-  const id = `life-moex${yr.y}`;
+  const id = ex.cls === '302' ? `life-moex${ex.y}` : `life-moex${ex.y}-broker`;
+  moexBanks.push({ id, ex, period, questions, merged });
+}
+for (const { id, ex, period, questions, merged } of moexBanks) {
   const bank = {
     format: 'fin-quiz-bank/v1',
     bank: {
-      id, subject: 'life', sourceType: 'official_past', title: `考選部 ${yr.y}年普通考試 人身保險代理人 測驗題`,
-      version: period, period, sourceUrl: moexPage(yr), checkedDate: MOEX_CHECKED,
-      note: '考選部國家考試試題，題目、選項與答案依考選部公布之試題、標準答案及更正答案收錄（僅收測驗題，申論題見申論題頁）；詳解為本站編寫解析。此為人身保險代理人國家考試，題型與壽險公會業務員資格測驗不同，供延伸練習。',
+      id, subject: 'life', sourceType: 'official_past', title: `考選部 ${ex.y}年普通考試 ${ex.label} 測驗題`,
+      version: period, period, sourceUrl: moexPage(ex), checkedDate: MOEX_CHECKED,
+      note: '考選部國家考試試題，題目、選項與答案依考選部公布之試題、標準答案及更正答案收錄（申論題見申論題頁）；詳解為本站編寫解析。人身保險代理人、經紀人國家考試的題型與壽險公會業務員資格測驗不同，供延伸練習。與其他類科共用或重複的題目已併入同一題，並標示亦見於本期別。',
+      ...(merged.length ? { dedupRemoved: merged } : {}),
     },
     questions,
   };
   writeFileSync(join(root, 'docs/data/banks', `${id}.json`), JSON.stringify(bank) + '\n');
-  console.log(`${id}: ${questions.length} 題（多重給分 ${questions.filter((q) => q.acceptAnswers).length} 題、法規修訂 ${questions.filter((q) => q.currentRule).length} 題、排除模擬考 ${questions.filter((q) => q.excludeFromMock).length} 題）`);
+  console.log(`${id}: ${questions.length} 題（併入他卷 ${merged.length} 題、多重給分 ${questions.filter((q) => q.acceptAnswers).length} 題、法規修訂 ${questions.filter((q) => q.currentRule).length} 題、排除模擬考 ${questions.filter((q) => q.excludeFromMock).length} 題）`);
 }
 
 // ── 申論題分析與解答：bank-src/essays/*.json → docs/data/essays.json（法規依據轉為全國法規資料庫連結）──
@@ -247,6 +294,12 @@ for (const yr of MOEX_YEARS) {
     }
   }
   if (new Set(essays.map((e) => e.id)).size !== essays.length) throw new Error('申論題 ID 重複');
+  // 考選部申論題依年度 → 代理人先於經紀人 → 試題代號 → 題號排序（其他申論題維持檔案順序）
+  const moexKey = (e) => { const m = /^ESS-M(\d+)-(\d)(\d{3})-(\d+)$/.exec(e.id); return m ? [Number(m[1]), Number(m[3]), Number(m[2]), Number(m[4])] : null; };
+  const order = new Map(essays.map((e, i) => [e, i]));
+  const subjFirst = new Map(); essays.forEach((e, i) => { if (!subjFirst.has(e.subject)) subjFirst.set(e.subject, i); });
+  const sortKey = (e) => [subjFirst.get(e.subject), ...(moexKey(e) || [0, 0, 0, 0]), order.get(e)];
+  essays.sort((x, y) => { const a = sortKey(x), b = sortKey(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; });
   writeFileSync(join(root, 'docs/data/essays.json'), JSON.stringify({ format: 'fin-quiz-essays/v1', notes, essays }) + '\n');
   console.log(`essays: ${essays.length} 題申論題`);
 }

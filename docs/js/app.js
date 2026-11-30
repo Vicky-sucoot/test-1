@@ -439,7 +439,7 @@ function officialMetaHtml(q) {
     ${o.version ? `<li>版本：${esc(o.version)}</li>` : ''}
     <li>原題號：${esc(o.originalNo)}</li>
     ${o.officialAnswerText ? `<li>官方公布答案：${esc(o.officialAnswerText)}（皆給分）</li>` : ''}
-    ${o.alsoIn?.length ? o.alsoIn.map((a) => `<li>同一試卷亦為 ${esc(a.period)} 第${esc(a.originalNo)}題（<a href="${esc(a.pdf)}" target="_blank" rel="noopener">試題</a>・<a href="${esc(a.answerPdf)}" target="_blank" rel="noopener">答案</a>）</li>`).join('') : ''}
+    ${o.alsoIn?.length ? o.alsoIn.map((a) => `<li>${a.samePaper ? '同一試卷亦為' : '亦見於'} ${esc(a.period)}${a.subjectPart && !a.samePaper ? ' ' + esc(a.subjectPart) : ''} 第${esc(a.originalNo)}題（<a href="${esc(a.pdf)}" target="_blank" rel="noopener">試題</a>・<a href="${esc(a.answerPdf)}" target="_blank" rel="noopener">答案</a>）</li>`).join('') : ''}
     ${q.duplicates?.length ? `<li>重複題：亦見於 ${q.duplicates.map((d) => esc(d.source)).join('、')}（已合併為本題）</li>` : ''}
     ${o.url ? `<li><a href="${esc(o.url)}" target="_blank" rel="noopener">官方網址</a>${o.pdf ? `・<a href="${esc(o.pdf)}" target="_blank" rel="noopener">試題 PDF</a>` : ''}${o.answerPdf ? `・<a href="${esc(o.answerPdf)}" target="_blank" rel="noopener">答案 PDF</a>` : ''}</li>` : ''}</ul></div>`;
 }

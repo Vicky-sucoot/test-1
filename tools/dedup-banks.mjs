@@ -22,10 +22,13 @@ const byKey = new Map();
 const byAns = new Map(); // 近似重複須正解相同：依「科目＋正解內容」分桶加速比對
 const ansKey = (q) => `${q.subject}|${normText(q.options?.[q.answer])}`;
 let removed = 0;
+const removedLog = [];
 const originalDup = [];
 for (const bank of banks) {
   const out = [];
-  bank.data.bank.dedupRemoved = [];
+  // 保留建置時已併入他卷的記錄（如考選部類科間共用題），本步驟只追加新刪除的題目
+  const prior = (bank.data.bank.dedupRemoved || []).filter((r) => !bank.data.questions.some((q) => q.id === r.id));
+  bank.data.bank.dedupRemoved = prior;
   for (const q of bank.data.questions) {
     let hit = byKey.get(questionKey(q));
     if (!hit) hit = (byAns.get(ansKey(q)) || []).find((k) => isDuplicateQuestion(k.q, q));
@@ -33,7 +36,7 @@ for (const bank of banks) {
       if (q.sourceType === 'original') { originalDup.push(`${q.id} ↔ ${hit.q.id}`); out.push(q); continue; }
       hit.q.duplicates = [...(hit.q.duplicates || []), { id: q.id, source: label(bank, q) }];
       bank.data.bank.dedupRemoved.push({ id: q.id, originalNo: q.official?.originalNo, subjectPart: q.official?.subjectPart || null, keptId: hit.q.id, keptSource: label(hit.bank, hit.q) });
-      removed++;
+      removed++; removedLog.push(`${q.id}（同 ${hit.q.id}）`);
       continue;
     }
     const entry = { q, bank };
@@ -45,5 +48,5 @@ for (const bank of banks) {
   if (!bank.data.bank.dedupRemoved.length) delete bank.data.bank.dedupRemoved;
 }
 for (const bank of banks) writeFileSync(join(root, 'docs', bank.file), JSON.stringify(bank.data) + '\n');
-console.log(`去重：刪除 ${removed} 題重複題${removed ? '：' + banks.flatMap((b) => (b.data.bank.dedupRemoved || []).map((r) => `${r.id}（同 ${r.keptId}）`)).join('、') : ''}`);
+console.log(`去重：刪除 ${removed} 題重複題${removed ? '：' + removedLog.join('、') : ''}`);
 if (originalDup.length) { console.error(`✗ 原創題與既有題目重複，請改寫：${originalDup.join('、')}`); process.exit(1); }
