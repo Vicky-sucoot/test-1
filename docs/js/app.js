@@ -136,6 +136,19 @@ function counts(subjectId) {
   return { total: active.length, pending: all.length - active.length, done: done.length, acc: pct(cor, att), att, wrong, fav,
     bySource: Object.fromEntries(Object.keys(SOURCE_TYPES).map((t) => [t, active.filter((q) => q.sourceType === t).length])) };
 }
+// 間隔複習：錯題重練答對後移出錯題本，再於 1、3、7 天後各複習一次；複習答錯則回到錯題本
+const REVIEW_DAYS = [1, 3, 7];
+function scheduleReview(st, stage) {
+  if (stage >= REVIEW_DAYS.length) { delete st.review; st.masteredTs = now(); return; }
+  st.review = { stage, due: now() + REVIEW_DAYS[stage] * 864e5 };
+}
+function reviewList(subjectId) {
+  const t = now();
+  return [...S.q.values()].filter((q) => { const st = S.stats.get(q.id); return q.status !== 'pending' && st?.review && !st.inWrong && st.review.due <= t && (!subjectId || q.subject === subjectId); });
+}
+function upcomingReviews(subjectId) {
+  return [...S.stats.values()].filter((st) => st.review && !st.inWrong && (!subjectId || st.subject === subjectId) && S.q.has(st.qid));
+}
 function wrongList(subjectId, chapter) {
   return [...S.q.values()].filter((q) => q.status !== 'pending' && S.stats.get(q.id)?.inWrong && (!subjectId || q.subject === subjectId) && (!chapter || q.chapter === chapter));
 }
@@ -149,9 +162,11 @@ async function recordAnswer(q, chosen, mode, sessionId) {
   let removed = false; let added = false;
   if (correct) {
     st.correct++;
-    if (mode === 'wrong' && st.inWrong) { st.inWrong = false; st.removedTs = now(); removed = true; }
+    if (mode === 'wrong' && st.inWrong) { st.inWrong = false; st.removedTs = now(); removed = true; scheduleReview(st, 0); }
+    else if (mode === 'review' && st.review && !st.inWrong) { scheduleReview(st, st.review.stage + 1); }
   } else {
     st.wrongCount++;
+    delete st.review;
     if (!st.inWrong) { st.inWrong = true; st.wrongAddedTs = now(); added = true; }
   }
   S.stats.set(q.id, st);
@@ -225,6 +240,8 @@ async function renderHome() {
   setTitle();
   const last = await lastActiveSession();
   const totalWrong = wrongList().length;
+  const dueReview = reviewList().length;
+  const needBackup = S.stats.size >= 20 && (!S.lastBackup || now() - S.lastBackup > 14 * 864e5);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const cards = S.catalog.subjects.map((s) => {
     const c = counts(s.id);
@@ -237,13 +254,16 @@ async function renderHome() {
   }).join('');
   view().innerHTML = `
     ${offlineBadge()}
-    <a class="card guide-entry" href="#/guide" data-testid="guide-entry"><span class="qb-icon" aria-hidden="true">📋</span><span><b>考試要點（注意事項）、報名注意事項</b><small>三科題型、合格標準、試場規則、報名方式與費用</small></span><span class="chev" aria-hidden="true">›</span></a>
+    <nav class="home-chips" aria-label="常用功能">
+      <a class="chip" href="#/guide" data-testid="guide-entry"><span aria-hidden="true">📋</span>考試要點・報名注意</a>
+      ${needBackup ? `<a class="chip warn" href="#/bank" data-testid="backup-tip" title="${S.lastBackup ? `上次備份 ${esc(fmtDate(S.lastBackup))}` : '尚未備份過'}"><span aria-hidden="true">💾</span>建議備份紀錄</a>` : ''}
+      ${standalone ? '' : `<a class="chip" href="#/install" data-testid="install-chip"><span aria-hidden="true">📱</span>加入主畫面</a>`}
+    </nav>
     <div class="quick">
       ${last ? `<a class="quick-btn primary" href="${sessionLink(last)}" data-testid="continue"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>${esc(last.title)}・${esc(sessionProgress(last))}</small></span></a>`
     : `<div class="quick-btn disabled"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>目前沒有進行中的練習或測驗</small></span></div>`}
-      <a class="quick-btn" href="#/wrong" data-testid="wrong-shortcut"><span class="qb-icon" aria-hidden="true">↻</span><span><b>重練錯題</b><small>待重練 <b data-testid="wrong-total">${totalWrong}</b> 題</small></span></a>
+      <a class="quick-btn" href="#/wrong" data-testid="wrong-shortcut"><span class="qb-icon" aria-hidden="true">↻</span><span><b>重練錯題</b><small>待重練 <b data-testid="wrong-total">${totalWrong}</b> 題${dueReview ? `<br>今日複習 <b data-testid="home-review">${dueReview}</b> 題` : ''}</small></span></a>
     </div>
-    ${S.stats.size >= 20 && (!S.lastBackup || now() - S.lastBackup > 14 * 864e5) ? `<a class="card backup-tip" href="#/bank" data-testid="backup-tip"><b>💾 建議備份作答紀錄</b><span>${S.lastBackup ? `上次備份是 ${esc(fmtDate(S.lastBackup))}` : '尚未備份過'}，紀錄只存在這台裝置，到「題庫」頁匯出備份檔即可。</span></a>` : ''}
     ${(() => {
       const recs = S.catalog.subjects.map((x) => ({ s: x, w: weakChapters(x.id, 1)[0] })).filter((r) => r.w);
       if (!recs.length) return '';
@@ -251,7 +271,6 @@ async function renderHome() {
     })()}
     <h2 class="section-title">選擇科目</h2>
     <div class="subjects">${cards}</div>
-    ${standalone ? '' : `<a class="card install-tip" href="#/install"><b>📱 加入 iPhone 主畫面</b><span>Safari → 分享 → 加入主畫面，像 App 一樣開啟、可離線刷題。</span></a>`}
     <p class="muted small center">原創題與解析為本站編寫，法規查核日期 ${esc(S.catalog.checkedDate)}；官方題庫收錄狀況請見「題庫」頁。</p>`;
 }
 
@@ -501,7 +520,7 @@ async function renderPractice(sid) {
   const fav = S.favs.has(q.id);
   const draw = () => {
     view().innerHTML = `
-      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
+      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'review' ? '間隔複習・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
       <div class="progress thin"><span style="width:${pct(s.index + (revealed ? 1 : 0), s.qids.length)}%"></span></div>
       <article class="question card" data-qid="${q.id}">
         ${qHeader(q)}
@@ -684,7 +703,7 @@ async function finalizeExam(s) {
       if (ok) correct++;
       const st = S.stats.get(qid) || { qid, subject: q.subject, part: q.part, chapter: q.chapter, attempts: 0, correct: 0, wrongCount: 0, inWrong: false };
       st.attempts++; st.lastTs = now(); st.lastCorrect = ok;
-      if (ok) st.correct++; else { st.wrongCount++; if (!st.inWrong) { st.inWrong = true; st.wrongAddedTs = now(); } }
+      if (ok) st.correct++; else { st.wrongCount++; delete st.review; if (!st.inWrong) { st.inWrong = true; st.wrongAddedTs = now(); } }
       S.stats.set(qid, st);
       ops.push(['qstats', st], ['attempts', { qid, subject: q.subject, ts: now(), chosen: chosen ?? null, correct: ok, mode: s.kind, sessionId: s.id }]);
     }
@@ -811,8 +830,9 @@ async function renderResult(sid) {
     qids = s.qids.filter((x) => s.answers[x]);
     const correct = qids.filter((x) => s.answers[x].correct).length;
     head = `<div class="score-big"><b data-testid="accuracy">${pct(correct, qids.length)}%</b><small>正確率</small></div>
-      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'fav' ? '收藏' : s.mode === 'weak' ? '弱點練習' : s.mode === 'search' ? '搜尋結果' : '分類練習'}</b><small>模式</small></div></div>
-      ${s.mode === 'wrong' ? `<p class="notice ok">本次移出錯題本 ${qids.filter((x) => s.answers[x].removed).length} 題，仍待重練 ${wrongList(s.subject).length} 題。</p>` : ''}`;
+      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'fav' ? '收藏' : s.mode === 'weak' ? '弱點練習' : s.mode === 'search' ? '搜尋結果' : '分類練習'}</b><small>模式</small></div></div>
+      ${s.mode === 'wrong' ? `<p class="notice ok">本次移出錯題本 ${qids.filter((x) => s.answers[x].removed).length} 題（已排入 1 天後複習），仍待重練 ${wrongList(s.subject).length} 題。</p>` : ''}
+      ${s.mode === 'review' ? `<p class="notice ok" data-testid="review-result">複習答對 ${correct} 題，已排入下一次複習或完成記憶；答錯的題目已加回錯題本。</p>` : ''}`;
     rows = qids.map((x) => ({ q: S.q.get(x), chosen: s.answers[x].chosen }));
   } else {
     const r = s.result;
@@ -1025,10 +1045,22 @@ async function renderWrong(subjectId) {
   setTitle('錯題本');
   if (!subjectId) {
     const total = wrongList().length;
+    const due = reviewList();
+    const upcoming = upcomingReviews();
     view().innerHTML = `<h1 class="page-title">重練錯題</h1>
+      ${due.length ? `<section class="card review-card" data-testid="review-card"><h2>🔁 今日間隔複習 <b data-testid="review-total">${due.length}</b> 題</h2>
+        <p class="muted small">曾經答錯、重練已答對的題目，在第 1、3、7 天各再出一次，三次都答對就算真正記住。</p>
+        ${S.catalog.subjects.map((x) => { const n = reviewList(x.id).length; return n ? `<button class="row-link btn-row" data-review="${x.id}" data-testid="review-${x.id}"><span>${x.icon} ${esc(x.short)}</span><b>複習 ${n} 題 ›</b></button>` : ''; }).join('')}</section>` : ''}
       ${total === 0 ? '<section class="card center"><p class="empty" data-testid="no-wrong">目前沒有待重練的錯題</p><a class="btn" href="#/">去練習</a></section>' : ''}
-      <p class="muted small">待重練共 <b data-testid="wrong-page-total">${total}</b> 題。重練答對一次即移出，作答紀錄與累計答錯次數會保留；之後再答錯會自動加回。</p>
+      <p class="muted small">待重練共 <b data-testid="wrong-page-total">${total}</b> 題。重練答對即移出錯題本，並排入 1、3、7 天後的間隔複習；複習或之後練習再答錯，會自動加回錯題本。${upcoming.length ? `目前排程中的複習共 ${upcoming.length} 題。` : ''}</p>
       ${S.catalog.subjects.map((s) => { const n = wrongList(s.id).length; return `<a class="card row-link" href="#/wrong/${s.id}" data-testid="wrong-subject-${s.id}"><span>${s.icon} ${esc(s.name)}</span><b>${n} 題 ›</b></a>`; }).join('')}`;
+    view().onclick = async (e) => {
+      const b = e.target.closest('[data-review]'); if (!b) return;
+      const sid = b.dataset.review; const list = reviewList(sid);
+      if (!list.length) return;
+      const ss = await startPractice(sid, 'review', shuffle(list).map((q) => q.id), `${subjectOf(sid).short}｜間隔複習`);
+      go(`#/practice/${ss.id}`);
+    };
     return;
   }
   const subj = subjectOf(subjectId);
@@ -1037,6 +1069,7 @@ async function renderWrong(subjectId) {
   const extra = [...new Set(list.map((q) => q.chapter))].filter((c) => !chapters.some((x) => x.c === c)).map((c) => ({ p: null, c, n: list.filter((q) => q.chapter === c).length }));
   view().innerHTML = `<div class="crumb"><a href="#/wrong">錯題本</a> › ${esc(subj.short)}</div>
     <h1 class="page-title">${subj.icon} ${esc(subj.short)} 錯題本</h1>
+    ${reviewList(subjectId).length ? `<button class="btn big" data-act="review" data-testid="review-subject">🔁 今日間隔複習 ${reviewList(subjectId).length} 題</button>` : ''}
     ${list.length ? `<p>待重練 <b data-testid="wrong-subject-count">${list.length}</b> 題</p>
       <button class="btn primary big" data-act="all" data-testid="retrain-all">重練本科全部錯題</button>
       <section class="card"><h2>依章節重練</h2>${[...chapters, ...extra].map((x) => `<button class="row-link btn-row" data-act="chap" data-c="${esc(x.c)}"><span>${x.p ? esc(x.p.name) + '・' : ''}${esc(x.c)}</span><b>${x.n} 題 ›</b></button>`).join('')}</section>
@@ -1044,6 +1077,10 @@ async function renderWrong(subjectId) {
     : '<section class="card center"><p class="empty" data-testid="no-wrong">目前沒有待重練的錯題</p></section>'}`;
   view().onclick = async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'review') {
+      const rs = await startPractice(subjectId, 'review', shuffle(reviewList(subjectId)).map((q) => q.id), `${subj.short}｜間隔複習`);
+      go(`#/practice/${rs.id}`); return;
+    }
     const qs = b.dataset.act === 'chap' ? list.filter((q) => q.chapter === b.dataset.c) : list;
     const s = await startPractice(subjectId, 'wrong', shuffle(qs).map((q) => q.id), `${subj.short}｜錯題重練${b.dataset.act === 'chap' ? `（${b.dataset.c}）` : ''}`);
     go(`#/practice/${s.id}`);
@@ -1070,7 +1107,7 @@ async function renderFav(subjectId) {
 async function renderRecords() {
   setTitle('紀錄');
   const all = (await db.getAll('sessions')).sort((a, b) => b.createdAt - a.createdAt);
-  const kindName = (s) => (s.kind === 'practice' ? (s.mode === 'wrong' ? '錯題重練' : s.mode === 'fav' ? '收藏練習' : '分類練習') : s.kind === 'short' ? '短測驗' : s.partial ? '單節模擬' : '正式模擬考');
+  const kindName = (s) => (s.kind === 'practice' ? (s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'fav' ? '收藏練習' : '分類練習') : s.kind === 'short' ? '短測驗' : s.partial ? '單節模擬' : '正式模擬考');
   const summary = (s) => {
     if (s.status !== 'done') return `<span class="tag">進行中</span> ${esc(sessionProgress(s))}`;
     if (s.kind === 'practice') { const a = Object.values(s.answers); return `正確率 ${pct(a.filter((x) => x.correct).length, a.length)}%（${a.filter((x) => x.correct).length}/${a.length}）`; }
@@ -1113,6 +1150,14 @@ function renderGuide(subjectId) {
     <div class="guide-actions"><a class="btn" href="#/">回首頁</a><a class="btn primary" href="#/subject/${sid}">開始練習 ${esc(subj.short)}</a></div>`;
 }
 
+// ---------- 外觀（深色模式） ----------
+function getTheme() { try { const t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } }
+function applyTheme(t) {
+  try { if (t === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', t); } catch { /* 無法儲存時僅套用本次 */ }
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+}
+document.addEventListener('change', (e) => { if (e.target?.name === 'theme') { applyTheme(e.target.value); toast(e.target.value === 'dark' ? '已切換為深色' : e.target.value === 'light' ? '已切換為淺色' : '已改為跟隨系統'); } });
+
 async function renderBank() {
   setTitle('題庫');
   const imported = S.banks.filter((b) => b.meta?.imported);
@@ -1133,6 +1178,10 @@ async function renderBank() {
   }).join('');
   view().innerHTML = `<h1 class="page-title">題庫與離線</h1>
     ${offlineBadge()}
+    <section class="card" data-testid="theme-card"><h2>外觀</h2>
+      <fieldset class="seg" aria-label="外觀">${[['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, t]) => `<label><input type="radio" name="theme" value="${v}" ${getTheme() === v ? 'checked' : ''} data-testid="theme-${v}"><span>${t}</span></label>`).join('')}</fieldset>
+      <p class="small muted">深色模式晚上刷題比較不刺眼；選「跟隨系統」會依手機的深色模式設定自動切換。</p>
+    </section>
     <section class="card"><h2>匯入自己有權使用的題庫</h2>
       <p class="small">匯入的題庫與作答紀錄只存在這台裝置的瀏覽器（IndexedDB），不會上傳；分享網址給別人時，對方只會看到公開站內容。</p>
       <form id="import-form" class="form">
@@ -1380,4 +1429,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); view().innerHTML = `<section class="card"><h2>無法啟動</h2><p>${esc(e.message)}</p></section>`; });
 
 // 測試用：暴露少量狀態（不影響使用）
-window.__finQuiz = { S, db, isRight, buildBackup, restoreBackup };
+window.__finQuiz = { S, db, isRight, buildBackup, restoreBackup, reviewList, REVIEW_DAYS };

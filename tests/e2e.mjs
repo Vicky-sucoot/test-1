@@ -470,6 +470,55 @@ await check('弱點分析：章節正確率排序、首頁推薦、練習最弱�
   assert(/還差 .*分/.test(await page.textContent('[data-testid="pass-gap"]')), '未顯示距合格差距');
 });
 
+await check('間隔複習：到期題目出現在首頁與錯題本、答對排入下一次、答錯回到錯題本', async () => {
+  const qid = await page.evaluate(async () => {
+    const { S, db } = window.__finQuiz;
+    const q = [...S.q.values()].find((x) => x.subject === 'life' && x.sourceType === 'original' && !S.stats.get(x.id));
+    const st = { qid: q.id, subject: q.subject, part: q.part, chapter: q.chapter, attempts: 2, correct: 1, wrongCount: 1, inWrong: false, review: { stage: 0, due: Date.now() - 1000 } };
+    S.stats.set(q.id, st); await db.put('qstats', st);
+    return q.id;
+  });
+  await nav('#/');
+  await page.waitForSelector('[data-testid="home-review"]');
+  assert((await page.textContent('[data-testid="home-review"]')) === '1', '首頁今日複習應為 1 題');
+  await page.click('[data-testid="wrong-shortcut"]');
+  await page.waitForSelector('[data-testid="review-life"]');
+  await page.click('[data-testid="review-life"]');
+  await page.waitForSelector('article.question');
+  assert((await curQid()) === qid, '複習題目不符');
+  await answer(true);
+  await page.click('[data-testid="submit"]');
+  await page.waitForSelector('[data-testid="explain"]');
+  const r1 = await page.evaluate((id) => window.__finQuiz.S.stats.get(id).review, qid);
+  assert(r1 && r1.stage === 1 && Math.abs(r1.due - Date.now() - 3 * 864e5) < 6e5, `答對後應排入 3 天後複習：${JSON.stringify(r1)}`);
+  // 第二次複習答錯 → 回到錯題本、取消複習排程
+  await page.evaluate(async (id) => { const { S, db } = window.__finQuiz; const st = S.stats.get(id); st.review.due = Date.now() - 1000; await db.put('qstats', st); }, qid);
+  await nav('#/wrong/life');
+  await page.waitForSelector('[data-testid="review-subject"]');
+  await page.click('[data-testid="review-subject"]');
+  await page.waitForSelector('article.question');
+  await answer(false);
+  await page.click('[data-testid="submit"]');
+  await page.waitForSelector('[data-testid="explain"]');
+  const r2 = await page.evaluate((id) => { const st = window.__finQuiz.S.stats.get(id); return { inWrong: st.inWrong, review: st.review || null }; }, qid);
+  assert(r2.inWrong && !r2.review, `複習答錯應回到錯題本：${JSON.stringify(r2)}`);
+});
+
+await check('深色模式：題庫頁切換深色、重新開啟保留設定、可改回跟隨系統', async () => {
+  await nav('#/bank');
+  await page.waitForSelector('[data-testid="theme-card"]');
+  await page.click('label:has([data-testid="theme-dark"])');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert(bg === 'rgb(15, 20, 27)', `深色背景不符：${bg}`);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await nav('#/bank');
+  await page.waitForSelector('[data-testid="theme-card"]');
+  await page.click('label:has([data-testid="theme-auto"])');
+  await page.waitForFunction(() => !document.documentElement.dataset.theme);
+});
+
 await check('考試要點與報名注意事項：首頁入口在選項前、三科切換、內容與官方來源', async () => {
   await nav('#/');
   await page.waitForSelector('[data-testid="guide-entry"]');
