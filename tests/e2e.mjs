@@ -29,11 +29,19 @@ function assert(c, m) { if (!c) throw new Error(m); }
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'zh-TW' });
 const page = await ctx.newPage();
+page.on('console', (m) => { if (process.env.DEBUG) console.log('[page]', m.type(), m.text().slice(0, 200)); });
+page.on('pageerror', (e) => { if (process.env.DEBUG) console.log('[pageerror]', e.message); });
 page.on('dialog', (d) => d.accept());
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
-async function nav(hash) { await page.goto(BASE + 'about-blank-not-exist'.slice(0, 0) + '#/blank'); await page.goto(BASE + hash); }
+// 先回首頁並等首頁畫完（避免未知路由轉址與首頁非同步繪製蓋過目標頁），再前往目標頁
+async function nav(hash) {
+  await page.goto(BASE + '#/blank');
+  await page.waitForFunction(() => (location.hash === '#/' || location.hash === '') && document.querySelector('.subject-card'));
+  await page.goto(BASE + hash);
+  await page.waitForFunction((h) => location.hash === h, hash);
+}
 async function examNext(p = page) {
   const before = await p.getAttribute('article.question', 'data-qid');
   await p.click('[data-testid="exam-next"]');
@@ -107,6 +115,46 @@ await check('內建信託官方歷屆試題：第61–63期依期別、科目篩
   assert(ex.includes('編寫解析') && ex.includes('官方出處') && ex.includes('信託法規'), '詳解、官方出處或科目缺漏');
   const multi = await page.evaluate(() => { const { S, isRight } = window.__finQuiz; const q = S.q.get('TRU-P63-P-68'); return q && [0, 1, 2, 3].map((i) => isRight(q, i)).join(','); });
   assert(multi === 'true,false,false,true', `多重給分判定不符（第63期實務第68題應 A、D 皆對）：${multi}`);
+});
+
+await check('內建人身保險國考試題：期別篩選、法規修訂題顯示當期答案與現行規定並排除於模擬考', async () => {
+  await nav('#/subject/life');
+  await page.waitForSelector('select[name=period]');
+  await page.selectOption('select[name=source]', 'official_past');
+  await page.selectOption('select[name=period]', '113年 人身保險代理人普考');
+  assert(await page.textContent('#avail') === '160', '人身保險代理人普考測驗題應為 160 題');
+  const r = await page.evaluate(() => {
+    const { S, isRight } = window.__finQuiz;
+    const q = S.q.get('LIF-M113-1302-18'); const m = S.q.get('LIF-M113-2302-39');
+    return { rule: !!(q && q.currentRule && q.excludeFromMock), multi: m && [0, 1, 2, 3].map((i) => isRight(m, i)).join(',') };
+  });
+  assert(r.rule, '法規修訂題缺少現行規定或未排除於模擬考');
+  assert(r.multi === 'false,true,false,true', `多重給分判定不符：${r.multi}`);
+  await page.goto(BASE + '#/exam-intro/life');
+  await page.waitForSelector('[data-testid="start-mock"]');
+  assert((await page.textContent('main')).includes('共 4 題'), '人身保險模擬考應排除法規修訂與答案疑義題 4 題');
+});
+
+await check('申論題頁：列表、擬答存在本機、出題分析與參考解答', async () => {
+  await nav('#/subject/life');
+  await page.waitForSelector('[data-testid="essay-entry"]');
+  await page.click('[data-testid="essay-entry"]');
+  await page.waitForSelector('[data-testid="essay-item"]');
+  assert(await page.locator('[data-testid="essay-item"]').count() === 8, '人身保險申論題應為 8 題');
+  await page.click('[data-testid="essay-item"] >> nth=0');
+  await page.waitForSelector('[data-testid="essay"]');
+  await page.fill('[data-testid="essay-draft"]', '我的擬答：第30條、第33條、第29條');
+  await page.waitForFunction(() => document.getElementById('draft-state')?.textContent.includes('已儲存'));
+  await page.reload();
+  await page.waitForSelector('[data-testid="essay-draft"]');
+  assert((await page.inputValue('[data-testid="essay-draft"]')).includes('第33條'), '擬答未保存在本機');
+  await page.waitForSelector('[data-testid="essay-analysis"] summary');
+  await page.click('[data-testid="essay-analysis"] summary');
+  await page.click('[data-testid="essay-answer"] summary');
+  const txt = await page.textContent('[data-testid="essay-answer"]');
+  assert(txt.includes('編寫解答') && txt.includes('保險法第33條') && (await page.locator('.essay-answer h3').count()) >= 3, '參考解答或法規依據未顯示');
+  await page.click('[data-testid="essay-next"]');
+  await page.waitForFunction(() => location.hash.endsWith('1302-2'));
 });
 
 let firstWrongQid = null;

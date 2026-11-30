@@ -3,7 +3,7 @@
 //   node tools/build-official.mjs
 // 來源：bank-src/official/*-questions.json（tools/parse-sfi-pdf.py 解析 PDF 所得：題號、官方答案、題幹、選項）
 //       bank-src/official/*.tsv（題號、章節代碼、編寫解析）
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lawRefs } from './law-refs.mjs';
@@ -143,4 +143,96 @@ for (const p of TRUST_PERIODS) {
   };
   writeFileSync(join(root, 'docs/data/banks', `${id}.json`), JSON.stringify(bank) + '\n');
   console.log(`${id}: ${questions.length} 題（多重給分 ${questions.filter((q) => q.acceptAnswers).length} 題）`);
+}
+
+// ── 考選部國家考試試題（人身保險科）：113年普通考試 人身保險代理人 四科測驗題 ──
+// 來源：bank-src/official/life/moex113-<科目>-questions.json（tools/parse-moex-pdf.py 解析考選部試題、標準答案與更正答案 PDF）
+//       bank-src/official/life/moex113-<科目>.tsv（題號、章節代碼、法規依據、編寫解析）；overrides.json（法規修訂或答案疑義）
+const LIFE_CH = {
+  風: ['practice', '風險管理與保險'], 意: ['practice', '人身保險的意義與功能'], 業: ['practice', '我國人身保險事業的基本認識'],
+  構: ['practice', '人身保險的構造'], 種: ['practice', '人身保險的種類'], 投: ['practice', '投保實務與契約的選擇'], 行: ['practice', '壽險行銷活動'],
+  契: ['law', '人身保險契約'], 條: ['law', '人身保險契約條款'], 稅: ['law', '人身保險與稅法'], 權: ['law', '保戶權益相關重要法律介紹'], 員: ['law', '保險業務員管理規則的認識'],
+};
+const MOEX_CHECKED = '2026-11-30';
+const MOEX_PERIOD = '113年 人身保險代理人普考';
+const MOEX_PAPERS = [
+  { s: '0706', code: '1302', name: '保險法規概要' },
+  { s: '0714', code: '2302', name: '保險學概要' },
+  { s: '0718', code: '3302', name: '人身保險經營概要' },
+  { s: '0724', code: '4302', name: '人身保險實務概要' },
+];
+const LIFE_DIR = join(root, 'bank-src/official/life');
+const MOEX_PAGE = 'https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=2024&e=113050';
+const moexFile = (t, s) => `https://wwwq.moex.gov.tw/exam/wHandExamQandA_File.ashx?t=${t}&code=113050&c=302&s=${s}&q=1`;
+{
+  const overrides = JSON.parse(readFileSync(join(LIFE_DIR, 'overrides.json'), 'utf8'));
+  const questions = [];
+  for (const paper of MOEX_PAPERS) {
+    const src = JSON.parse(readFileSync(join(LIFE_DIR, `moex113-${paper.s}-questions.json`), 'utf8'));
+    const exp = new Map();
+    for (const line of readFileSync(join(LIFE_DIR, `moex113-${paper.s}.tsv`), 'utf8').split('\n')) {
+      if (!line.trim() || line.startsWith('#')) continue;
+      const [no, code, basis, text] = line.split('\t');
+      if (!LIFE_CH[code]) throw new Error(`${paper.name} 第${no}題章節代碼不正確：${code}`);
+      if (!text) throw new Error(`${paper.name} 第${no}題缺少解析`);
+      exp.set(Number(no), { part: LIFE_CH[code][0], chapter: LIFE_CH[code][1], basis: basis === '-' ? '' : basis, text });
+    }
+    for (const q of src.questions) {
+      const e = exp.get(q.no);
+      if (!e) throw new Error(`${paper.name} 第${q.no}題缺少解析`);
+      const accepted = q.answer.split('、').map((x) => 'ABCD'.indexOf(x));
+      const item = {
+        id: `LIF-M113-${paper.code}-${String(q.no).padStart(2, '0')}`,
+        subject: 'life', part: e.part, chapter: e.chapter, sourceType: 'official_past',
+        stem: q.stem, options: q.options, answer: accepted[0],
+        explanation: e.text, explanationLabel: '編寫解析',
+        official: {
+          url: MOEX_PAGE, pdf: moexFile('Q', paper.s), answerPdf: moexFile(src.correctionNote ? 'M' : 'S', paper.s),
+          version: MOEX_PERIOD, period: MOEX_PERIOD, subjectPart: `${paper.name}（試題代號${paper.code}）`,
+          originalNo: String(q.no), officialAnswer: accepted[0],
+        },
+        status: 'active',
+      };
+      if (accepted.length > 1) { item.acceptAnswers = accepted; item.official.officialAnswerText = accepted.map((i) => `(${'ABCD'[i]})`).join('或'); }
+      if (e.basis) { item.legalBasis = lawRefs(e.basis); item.checkedDate = MOEX_CHECKED; }
+      const ov = overrides[`${paper.s}-${q.no}`];
+      if (ov) {
+        if (ov.currentRule) { item.currentRule = ov.currentRule; item.excludeFromMock = true; }
+        if (ov.excludeFromMock) item.excludeFromMock = true;
+        if (ov.reviewNote) item.reviewNote = ov.reviewNote;
+      }
+      questions.push(item);
+    }
+  }
+  const id = 'life-moex113';
+  const bank = {
+    format: 'fin-quiz-bank/v1',
+    bank: {
+      id, subject: 'life', sourceType: 'official_past', title: '考選部 113年普通考試 人身保險代理人 測驗題',
+      version: MOEX_PERIOD, period: MOEX_PERIOD, sourceUrl: MOEX_PAGE, checkedDate: MOEX_CHECKED,
+      note: '考選部國家考試試題，題目、選項與答案依考選部公布之試題、標準答案及更正答案收錄（僅收測驗題，未收申論題）；詳解為本站編寫解析。此為人身保險代理人國家考試，題型與壽險公會業務員資格測驗不同，供延伸練習。',
+    },
+    questions,
+  };
+  writeFileSync(join(root, 'docs/data/banks', `${id}.json`), JSON.stringify(bank) + '\n');
+  console.log(`${id}: ${questions.length} 題（多重給分 ${questions.filter((q) => q.acceptAnswers).length} 題、法規修訂 ${questions.filter((q) => q.currentRule).length} 題、排除模擬考 ${questions.filter((q) => q.excludeFromMock).length} 題）`);
+}
+
+// ── 申論題分析與解答：bank-src/essays/*.json → docs/data/essays.json（法規依據轉為全國法規資料庫連結）──
+{
+  const dir = join(root, 'bank-src/essays');
+  const essays = [];
+  let note = '';
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
+    const src = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    note = src.note;
+    for (const e of src.essays) {
+      for (const k of ['id', 'subject', 'period', 'paper', 'no', 'prompt', 'answer']) if (!e[k]) throw new Error(`${f} ${e.id || '?'} 缺少 ${k}`);
+      if (!Array.isArray(e.analysis) || !e.analysis.length) throw new Error(`${f} ${e.id} 缺少出題分析`);
+      essays.push({ ...e, legalBasis: (e.legalBasis || []).length ? lawRefs(e.legalBasis.join('；')) : [], checkedDate: src.checkedDate, label: '編寫解答' });
+    }
+  }
+  if (new Set(essays.map((e) => e.id)).size !== essays.length) throw new Error('申論題 ID 重複');
+  writeFileSync(join(root, 'docs/data/essays.json'), JSON.stringify({ format: 'fin-quiz-essays/v1', note, essays }) + '\n');
+  console.log(`essays: ${essays.length} 題申論題`);
 }

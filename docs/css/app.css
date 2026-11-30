@@ -229,3 +229,20 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
   .subjects { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* 申論題 */
+.essay-row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; color: inherit; }
+.essay-row span:first-child { flex: 1; line-height: 1.55; }
+.essay-row span:last-child { white-space: nowrap; }
+.essay-prompt { font-size: 17px; line-height: 1.75; margin: 10px 0; }
+.essay h3 { font-size: 16px; margin: 14px 0 6px; color: var(--navy); }
+.essay-draft { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.6; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, #fff); color: inherit; resize: vertical; }
+.essay-sec { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; }
+.essay-sec > summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: var(--navy); }
+.essay-sec ul, .essay-sec ol { padding-left: 20px; margin: 4px 0; }
+.essay-sec li { margin: 3px 0; line-height: 1.65; }
+.essay-answer h3 { border-left: 4px solid var(--gold); padding-left: 8px; }
+.essay-answer p { line-height: 1.75; margin: 6px 0; }
+.tbl-wrap { overflow-x: auto; margin: 8px 0; -webkit-overflow-scrolling: touch; }
+.essay-tbl { min-width: 560px; font-size: 14px; }
+.essay-tbl th, .essay-tbl td { vertical-align: top; text-align: left; }

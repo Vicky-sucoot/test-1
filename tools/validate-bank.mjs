@@ -39,8 +39,12 @@ function checkBundled() {
       const noExp = act.filter((q) => !q.explanation);
       console.log(`  · ${data.bank.title}：${qs.length} 題（${b.sourceType === 'official_past' ? '期別' : '版本'}：${data.bank.version}${data.bank.effectiveFrom ? `，${data.bank.effectiveFrom} 起適用` : ''}）`);
       // 原題號依科目（part）分別檢查是否連續（歷屆試題兩節各自從 1 起編）
-      for (const p of s.parts) {
-        const nos = qs.filter((q) => q.part === p.id).map((q) => Number(q.official?.originalNo));
+      // 有 official.subjectPart（歷屆試題的科目／試卷）時依試卷分組，否則依練習區
+      const groups = qs.some((q) => q.official?.subjectPart)
+        ? [...new Set(qs.map((q) => q.official.subjectPart))].map((n) => ({ name: n, qs: qs.filter((q) => q.official.subjectPart === n) }))
+        : s.parts.map((p) => ({ name: p.name, qs: qs.filter((q) => q.part === p.id) }));
+      for (const p of groups) {
+        const nos = p.qs.map((q) => Number(q.official?.originalNo));
         if (!nos.length) continue;
         const gaps = Array.from({ length: Math.max(...nos) }, (_, i) => i + 1).filter((n) => !nos.includes(n));
         const dup = nos.filter((n, i) => nos.indexOf(n) !== i);

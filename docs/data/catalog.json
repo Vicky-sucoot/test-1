@@ -1,7 +1,7 @@
 {
   "format": "fin-quiz-catalog/v1",
   "appName": "金融證照刷題站",
-  "dataVersion": "2026.11.30-1",
+  "dataVersion": "2026.11.30-3",
   "checkedDate": "2026-11-27",
   "subjects": [
     {
@@ -271,7 +271,7 @@
           "checkedDate": "2026-11-27"
         }
       },
-      "officialStatus": "查無可核對的官方公開試題：壽險公會應試簡章載明「本測驗之試題及答案，因每次測驗試題因採建置之題庫以電腦隨機抽取方式重複使用，故不對外公布試題及答案」。本站提供依統一教材章節撰寫的原創模擬題。",
+      "officialStatus": "壽險公會業務員資格測驗不對外公布試題及答案（應試簡章載明），所以沒有業務員測驗的歷屆試題。本站另收錄考選部 113年普通考試「人身保險代理人」四科測驗題共160題（國家考試試題依著作權法第9條不受著作權保護），保留科目與原題號並附編寫解析，供延伸練習；這是代理人國家考試，題型與難度和業務員資格測驗不同。",
       "officialLinks": [
         {
           "title": "壽險公會測驗專區",
@@ -284,6 +284,10 @@
         {
           "title": "資格測驗統一教材內容修訂總說明（114年12月版，PDF）",
           "url": "https://www.lia-roc.org.tw/attachments/51/download"
+        },
+        {
+          "title": "考選部 考畢試題查詢（113年專技普考 保險代理人等）",
+          "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=2024&e=113050"
         }
       ]
     }
@@ -344,7 +348,15 @@
       "file": "data/banks/trust-tabf63.json",
       "sourceType": "official_past",
       "title": "信託業務專業測驗 第63期 歷屆試題"
+    },
+    {
+      "id": "life-moex113",
+      "subject": "life",
+      "file": "data/banks/life-moex113.json",
+      "sourceType": "official_past",
+      "title": "考選部 113年普通考試 人身保險代理人 測驗題"
     }
   ],
-  "originalTarget": 300
+  "originalTarget": 300,
+  "essays": "data/essays.json"
 }

@@ -160,6 +160,8 @@ const routes = [
   [/^#\/wrong\/(\w+)$/, (m) => renderWrong(m[1])],
   [/^#\/fav\/(\w+)$/, (m) => renderFav(m[1])],
   [/^#\/records$/, renderRecords],
+  [/^#\/essays\/(\w+)$/, (m) => renderEssays(m[1])],
+  [/^#\/essay\/([\w-]+)$/, (m) => renderEssay(m[1])],
   [/^#\/bank$/, renderBank],
   [/^#\/install$/, renderInstall],
 ];
@@ -245,6 +247,7 @@ function periodsOf(subjectId) {
 async function renderSubject(id) {
   const subj = subjectOf(id);
   if (!subj) return go('#/');
+  if (!S.essays || !S.essays.length) await loadEssays();
   setTitle(subj.name);
   const c = counts(id);
   const periods = periodsOf(id);
@@ -282,6 +285,12 @@ async function renderSubject(id) {
         <button class="btn primary big" type="submit" data-testid="start-practice">開始練習</button>
       </form>
     </section>
+
+    ${essayCount(id) ? `<section class="card">
+      <h2>申論題分析與解答</h2>
+      <p class="muted small">國家考試申論題 ${essayCount(id)} 題：出題分析、作答架構與參考解答，可先自己擬答再對照。</p>
+      <a class="btn big" href="#/essays/${id}" data-testid="essay-entry">查看申論題</a>
+    </section>` : ''}
 
     <section class="card">
       <h2>正式模擬考</h2>
@@ -749,6 +758,100 @@ async function renderResult(sid) {
     <div class="action-bar"><a class="btn" href="#/subject/${s.subject}">回科目</a>${wrongList(s.subject).length ? `<a class="btn primary" href="#/wrong/${s.subject}">重練錯題</a>` : ''}</div>`;
 }
 
+// ---------- 申論題分析與解答 ----------
+function essayCount(subjectId) { return (S.essays || []).filter((e) => e.subject === subjectId).length; }
+async function loadEssays() {
+  if (!S.catalog.essays) { S.essays = []; return; }
+  try {
+    const r = await fetch(S.catalog.essays);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    S.essays = d.essays || []; S.essayNote = d.note || '';
+    await db.kvSet('essays', { essays: S.essays, note: S.essayNote });
+  } catch (e) { console.warn('申論題載入失敗，改用本機副本', e); const d = (await db.kvGet('essays')) || {}; S.essays = d.essays || []; S.essayNote = d.note || ''; }
+}
+/** 極簡 Markdown：### 標題、- 項目、1. 編號、| 表格 |、**粗體**；內容一律先跳脫 */
+function mdHtml(text) {
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const out = []; let list = null; let table = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } if (table) { out.push(`${table[0].length > 2 ? '<p class="muted small tbl-hint">↔ 表格可左右滑動查看</p>' : ''}<div class="tbl-wrap"><table class="tbl essay-tbl"><thead><tr>${table[0].map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); table = null; } };
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) { close(); continue; }
+    if (line.startsWith('|')) {
+      const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (cells.every((c) => /^:?-{3,}:?$/.test(c))) continue;
+      if (list) { out.push(`</${list}>`); list = null; }
+      (table = table || []).push(cells); continue;
+    }
+    let m;
+    if ((m = line.match(/^#{2,4}\s+(.*)$/))) { close(); out.push(`<h3>${inline(m[1])}</h3>`); continue; }
+    if ((m = line.match(/^-\s+(.*)$/)) || (m = line.match(/^\d+\.\s+(.*)$/))) {
+      const tag = /^\d+\./.test(line) ? 'ol' : 'ul';
+      if (table) close();
+      if (list !== tag) { if (list) out.push(`</${list}>`); out.push(`<${tag}>`); list = tag; }
+      out.push(`<li>${inline(m[1])}</li>`); continue;
+    }
+    close(); out.push(`<p>${inline(line)}</p>`);
+  }
+  close();
+  return out.join('');
+}
+function essayLegalHtml(e) {
+  if (!e.legalBasis || !e.legalBasis.length) return '';
+  return `<div class="legal"><b>法規依據</b><ul>${e.legalBasis.map((b) => `<li>${b.url ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.text)}</a>` : esc(b.text)}</li>`).join('')}</ul><small>查核日期：${esc(e.checkedDate || '')}（全國法規資料庫）</small></div>`;
+}
+async function renderEssays(subjectId) {
+  const subj = subjectOf(subjectId);
+  if (!subj) return go('#/');
+  if (!S.essays || !S.essays.length) await loadEssays();
+  setTitle('申論題');
+  const list = S.essays.filter((e) => e.subject === subjectId);
+  const drafts = await Promise.all(list.map((e) => db.kvGet('essayDraft:' + e.id)));
+  const papers = [...new Set(list.map((e) => `${e.period}｜${e.paper}`))];
+  view().innerHTML = `
+    <div class="crumb"><a href="#/">首頁</a> › <a href="#/subject/${subjectId}">${esc(subj.short)}</a> › 申論題</div>
+    <h1 class="page-title">申論題分析與解答</h1>
+    <p class="muted small">${esc(S.essayNote || '')}</p>
+    ${list.length ? '' : '<section class="card center"><p class="empty">本科目前沒有申論題。</p></section>'}
+    ${papers.map((pk) => {
+      const items = list.filter((e) => `${e.period}｜${e.paper}` === pk);
+      return `<section class="card"><h2>${esc(items[0].paper)}</h2><p class="muted small">${esc(items[0].period)}・試題代號 ${esc(items[0].code || '')}</p>
+        ${items.map((e) => { const d = drafts[list.indexOf(e)]; return `<a class="row-link essay-row" href="#/essay/${esc(e.id)}" data-testid="essay-item"><span><b>${esc(e.no)}、</b>${esc(e.prompt.slice(0, 46))}…</span><span class="muted small">${e.points ? `${e.points} 分` : ''}${d ? '・✎ 已擬答' : ''} ›</span></a>`; }).join('')}
+      </section>`;
+    }).join('')}`;
+}
+async function renderEssay(id) {
+  if (!S.essays || !S.essays.length) await loadEssays();
+  const e = S.essays.find((x) => x.id === id);
+  if (!e) return go('#/');
+  const subj = subjectOf(e.subject);
+  setTitle('申論題');
+  const list = S.essays.filter((x) => x.subject === e.subject);
+  const i = list.indexOf(e);
+  const draft = (await db.kvGet('essayDraft:' + id)) || '';
+  view().innerHTML = `
+    <div class="crumb"><a href="#/">首頁</a> › <a href="#/subject/${e.subject}">${esc(subj.short)}</a> › <a href="#/essays/${e.subject}">申論題</a></div>
+    <article class="card essay" data-testid="essay">
+      <div class="q-tags"><span class="badge b-past">官方歷屆試題</span><span class="tag">${esc(e.paper)}</span><span class="tag muted">${esc(e.period)} 申論題${esc(e.no)}</span>${e.points ? `<span class="tag">${e.points} 分</span>` : ''}</div>
+      <p class="essay-prompt">${esc(e.prompt)}</p>
+      <p class="small"><a href="${esc(e.pdf || e.url)}" target="_blank" rel="noopener">考選部試題 PDF</a>・<a href="${esc(e.url)}" target="_blank" rel="noopener">考選部考畢試題查詢</a></p>
+      <h3>我的擬答</h3>
+      <textarea class="essay-draft" rows="7" placeholder="先寫下作答大綱或完整擬答，只會存在這台裝置。" data-testid="essay-draft">${esc(draft)}</textarea>
+      <p class="muted small" id="draft-state">${draft ? '已存在本機' : '輸入後自動儲存在本機'}</p>
+      <details class="essay-sec" data-testid="essay-analysis"><summary>出題分析與作答架構</summary><ul>${e.analysis.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></details>
+      <details class="essay-sec" data-testid="essay-answer"><summary>參考解答 <span class="label">${esc(e.label || '編寫解答')}</span></summary><div class="essay-answer">${mdHtml(e.answer)}</div>
+        ${essayLegalHtml(e)}<p class="muted small">參考解答為本站編寫，考選部不公布申論題標準答案；涉及時事或法規的內容以查核日期當時為準。</p></details>
+    </article>
+    <div class="action-bar">${i > 0 ? `<a class="btn" href="#/essay/${esc(list[i - 1].id)}">上一題</a>` : `<a class="btn" href="#/essays/${e.subject}">回列表</a>`}${i < list.length - 1 ? `<a class="btn primary" href="#/essay/${esc(list[i + 1].id)}" data-testid="essay-next">下一題</a>` : `<a class="btn primary" href="#/essays/${e.subject}">回列表</a>`}</div>`;
+  let t = null;
+  view().querySelector('.essay-draft').addEventListener('input', (ev) => {
+    clearTimeout(t);
+    const v = ev.target.value;
+    t = setTimeout(async () => { await db.kvSet('essayDraft:' + id, v); const st = document.getElementById('draft-state'); if (st) st.textContent = '已儲存在本機'; }, 400);
+  });
+}
+
 // ---------- 錯題本與收藏 ----------
 async function renderWrong(subjectId) {
   setTitle('錯題本');
@@ -989,6 +1092,7 @@ async function boot() {
   try { updated = await installBundled(S.catalog); } catch (e) { console.warn(e); }
   await loadState();
   if (!S.banks.length) throw new Error('尚未下載題庫，請連線後重新開啟。');
+  await loadEssays();
   if (updated) toast(`題庫已更新至 ${S.catalog.dataVersion}，作答紀錄已保留`, 4000);
   await sweepExpired();
   window.addEventListener('hashchange', route);
