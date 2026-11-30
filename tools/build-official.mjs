@@ -157,6 +157,7 @@ const MOEX_CHECKED = '2026-11-30';
 const MOEX_YEARS = [
   { y: '113', code: '113050', ad: 2024 },
   { y: '114', code: '114050', ad: 2025 },
+  { y: '115', code: '115050', ad: 2026 },
 ];
 const MOEX_PAPERS = [
   { s: '0706', code: '1302', name: '保險法規概要' },

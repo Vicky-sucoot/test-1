@@ -123,8 +123,10 @@ await check('內建人身保險國考試題：期別篩選、法規修訂題顯�
   await page.selectOption('select[name=source]', 'official_past');
   await page.selectOption('select[name=period]', '113年 人身保險代理人普考');
   assert(await page.textContent('#avail') === '160', '人身保險代理人普考測驗題應為 160 題');
-  await page.selectOption('select[name=period]', '114年 人身保險代理人普考');
-  assert(await page.textContent('#avail') === '160', '114年人身保險代理人普考測驗題應為 160 題');
+  for (const y of ['114', '115']) {
+    await page.selectOption('select[name=period]', `${y}年 人身保險代理人普考`);
+    assert(await page.textContent('#avail') === '160', `${y}年人身保險代理人普考測驗題應為 160 題`);
+  }
   const r = await page.evaluate(() => {
     const { S, isRight } = window.__finQuiz;
     const q = S.q.get('LIF-M113-1302-18'); const m = S.q.get('LIF-M113-2302-39');
@@ -142,7 +144,7 @@ await check('申論題頁：人身保險國考與信託、金融常識原創申�
   await page.waitForSelector('[data-testid="essay-entry"]');
   await page.click('[data-testid="essay-entry"]');
   await page.waitForSelector('[data-testid="essay-item"]');
-  assert(await page.locator('[data-testid="essay-item"]').count() === 16, '人身保險申論題應為 16 題（113、114年各 8 題）');
+  assert(await page.locator('[data-testid="essay-item"]').count() === 24, '人身保險申論題應為 24 題（113–115年各 8 題）');
   await page.click('[data-testid="essay-item"] >> nth=0');
   await page.waitForSelector('[data-testid="essay"]');
   await page.fill('[data-testid="essay-draft"]', '我的擬答：第30條、第33條、第29條');

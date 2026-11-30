@@ -1,7 +1,7 @@
 {
   "format": "fin-quiz-catalog/v1",
   "appName": "金融證照刷題站",
-  "dataVersion": "2026.11.30-4",
+  "dataVersion": "2026.11.30-5",
   "checkedDate": "2026-11-27",
   "subjects": [
     {
@@ -271,7 +271,7 @@
           "checkedDate": "2026-11-27"
         }
       },
-      "officialStatus": "壽險公會業務員資格測驗不對外公布試題及答案（應試簡章載明），所以沒有業務員測驗的歷屆試題。本站另收錄考選部 113、114年普通考試「人身保險代理人」四科測驗題共320題（國家考試試題依著作權法第9條不受著作權保護），保留科目與原題號並附編寫解析，申論題16題另見申論題頁；這是代理人國家考試，題型與難度和業務員資格測驗不同，供延伸練習。",
+      "officialStatus": "壽險公會業務員資格測驗不對外公布試題及答案（應試簡章載明），所以沒有業務員測驗的歷屆試題。本站另收錄考選部 113–115年普通考試「人身保險代理人」四科測驗題共480題（國家考試試題依著作權法第9條不受著作權保護），保留科目與原題號並附編寫解析，申論題24題另見申論題頁；這是代理人國家考試，題型與難度和業務員資格測驗不同，供延伸練習。",
       "officialLinks": [
         {
           "title": "壽險公會測驗專區",
@@ -292,6 +292,10 @@
         {
           "title": "考選部 考畢試題查詢（114年 保險代理人等）",
           "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=2025&e=114050"
+        },
+        {
+          "title": "考選部 考畢試題查詢（115年 保險代理人等）",
+          "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=2026&e=115050"
         }
       ]
     }
@@ -366,6 +370,13 @@
       "file": "data/banks/life-moex114.json",
       "sourceType": "official_past",
       "title": "考選部 114年普通考試 人身保險代理人 測驗題"
+    },
+    {
+      "id": "life-moex115",
+      "subject": "life",
+      "file": "data/banks/life-moex115.json",
+      "sourceType": "official_past",
+      "title": "考選部 115年普通考試 人身保險代理人 測驗題"
     }
   ],
   "originalTarget": 300,
