@@ -342,7 +342,7 @@ await check('短測驗：自訂題數、同一回不重複抽題、交卷後錯�
   assert(after >= before + 8 - 0 || after > before, '交卷後錯題未加入');
 });
 
-await check('匯入官方歷屆試題（範例檔）：來源與期別篩選、待審與法規修訂題排除', async () => {
+await check('匯入官方歷屆試題（範例檔）：來源與期別篩選、待審與法規修訂題排除、重複題自動略過', async () => {
   await page.goto(BASE + '#/bank');
   await page.waitForSelector('[data-testid="import-file"]');
   await page.setInputFiles('[data-testid="import-file"]', join(root, 'docs/samples/import-sample.json'));
@@ -362,6 +362,24 @@ await check('匯入官方歷屆試題（範例檔）：來源與期別篩選、�
   await page.goto(BASE + '#/exam-intro/trust');
   await page.waitForSelector('[data-testid="start-mock"]');
   assert((await page.textContent('main')).includes('共 2 題'), '待審與法規修訂題應被排除（2 題）');
+  // 匯入含有內建題目的檔案：重複題自動略過，只新增不重複的題目
+  const dupFile = await page.evaluate(() => {
+    const q = window.__finQuiz.S.q.get('TRU-P61-L-01');
+    return JSON.stringify({ format: 'fin-quiz-bank/v1', bank: { id: 'dup-test', subject: 'trust', sourceType: 'official_past', title: '重複測試', period: '重複測試期' },
+      questions: [
+        { id: 'd1', originalNo: '1', part: 'law', chapter: '信託法', stem: q.stem + ' ', options: q.options, answer: q.answer + 1, explanation: '同內建題' },
+        { id: 'd2', originalNo: '2', part: 'law', chapter: '信託法', stem: '（測試）這是一題不重複的新題目？', options: ['甲', '乙', '丙', '丁'], answer: 'A', explanation: '新題' },
+      ] });
+  });
+  await page.goto(BASE + '#/bank');
+  await page.waitForSelector('[data-testid="import-file"]');
+  await page.setInputFiles('[data-testid="import-file"]', { name: 'dup.json', mimeType: 'application/json', buffer: Buffer.from(dupFile) });
+  await page.click('[data-testid="import-submit"]');
+  await page.waitForSelector('#import-log p');
+  const dlog = await page.textContent('#import-log');
+  assert(dlog.includes('1 題與已收錄題目重複，已自動略過'), `重複題未自動略過：${dlog}`);
+  const dc = await page.evaluate(() => [...window.__finQuiz.S.q.values()].filter((x) => x.official?.period === '重複測試期').length);
+  assert(dc === 1, `匯入後應只新增 1 題不重複的題目，實際 ${dc}`);
 });
 
 await check('飛航模式：冷啟動、刷題看詳解、重練錯題、續考、交卷、查看紀錄', async () => {

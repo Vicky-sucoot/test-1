@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateQuestion, findNearDuplicates, normalizeImport, csvToImport } from '../docs/js/schema.js';
+import { validateQuestion, findNearDuplicates, normalizeImport, csvToImport, questionKey } from '../docs/js/schema.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalog = JSON.parse(readFileSync(join(root, 'docs/data/catalog.json'), 'utf8'));
@@ -46,13 +46,16 @@ function checkBundled() {
       for (const p of groups) {
         const nos = p.qs.map((q) => Number(q.official?.originalNo));
         if (!nos.length) continue;
-        const gaps = Array.from({ length: Math.max(...nos) }, (_, i) => i + 1).filter((n) => !nos.includes(n));
+        // 因重複而刪除的原題號不算缺漏（bank.dedupRemoved 記錄刪除題與保留題）
+        const removedNos = (data.bank.dedupRemoved || []).filter((r) => (r.subjectPart || null) === (p.qs[0]?.official?.subjectPart || null) || !qs.some((q) => q.official?.subjectPart)).map((r) => Number(r.originalNo));
+        const gaps = Array.from({ length: Math.max(...nos, ...removedNos) }, (_, i) => i + 1).filter((n) => !nos.includes(n) && !removedNos.includes(n));
         const dup = nos.filter((n, i) => nos.indexOf(n) !== i);
         if (gaps.length || dup.length) errors.push(`${b.file} ${p.name}：原題號不連續或重複（缺 ${gaps.slice(0, 20).join(',') || '無'}；重複 ${dup.join(',') || '無'}）`);
         else ok(`${p.name} 原題號 1–${Math.max(...nos)} 連續`);
       }
       if (b.sourceType === 'official_past' && !qs.every((q) => q.official?.period && q.official?.subjectPart)) errors.push(`${b.file}：歷屆試題缺少期別或科目`);
       if (noExp.length) errors.push(`${b.file}：${noExp.length} 題缺少詳解`); else ok('每題皆附編寫解析');
+      if (data.bank.dedupRemoved?.length) console.log(`  · 已自動刪除重複題 ${data.bank.dedupRemoved.length} 題：${data.bank.dedupRemoved.map((r) => `${r.id}（同 ${r.keptId}）`).join('、')}`);
       const multi = qs.filter((q) => q.acceptAnswers);
       if (multi.length) console.log(`  · 官方公布多重給分 ${multi.length} 題：${multi.map((q) => q.id).join(', ')}`);
       const ruled = qs.filter((q) => q.currentRule);
@@ -102,6 +105,13 @@ function checkBundled() {
     completed += active.length;
   }
   console.log(`\n已完成可使用原創題合計：${completed} 題`);
+  // 全站重複題檢查：去重後不應再有重複題
+  const seen = new Map(); let dup = 0;
+  for (const b of catalog.banks) for (const q of JSON.parse(readFileSync(join(root, 'docs', b.file), 'utf8')).questions) {
+    const k = questionKey(q);
+    if (seen.has(k)) { errors.push(`重複題：${q.id} 與 ${seen.get(k)}（請執行 npm run build 自動去重）`); dup++; } else seen.set(k, q.id);
+  }
+  if (!dup) ok('全站無重複題（題幹與選項相同者）');
 }
 
 function checkImportFile(path) {

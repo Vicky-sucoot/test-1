@@ -1,6 +1,6 @@
 // 金融證照刷題站 主程式（無框架、無建置步驟）
 import * as db from './db.js';
-import { SOURCE_TYPES, LETTERS, normalizeImport, csvToImport, validateQuestion } from './schema.js';
+import { SOURCE_TYPES, LETTERS, normalizeImport, csvToImport, validateQuestion, questionKey, isDuplicateQuestion, normText } from './schema.js';
 
 const APP_NAME = '金融證照刷題站';
 const view = () => document.getElementById('view');
@@ -72,7 +72,23 @@ async function installBundled(catalog) {
 async function loadState() {
   S.banks = await db.getAll('banks');
   S.q.clear();
-  for (const b of S.banks) for (const q of b.questions) S.q.set(q.id, { ...q, bankId: b.id });
+  S.dupHidden = {};
+  // 內建題庫先載入；匯入題庫若有題目與已載入題目重複（題幹與選項相同，或只差幾個字且正解相同），自動略過不顯示
+  const ordered = [...S.banks].sort((a, b) => (a.meta?.imported ? 1 : 0) - (b.meta?.imported ? 1 : 0));
+  const byKey = new Map(); const byAns = new Map();
+  const ansKey = (q) => `${q.subject}|${normText(q.options?.[q.answer])}`;
+  for (const b of ordered) {
+    for (const q of b.questions) {
+      if (b.meta?.imported) {
+        const hit = byKey.get(questionKey(q)) || (byAns.get(ansKey(q)) || []).find((k) => isDuplicateQuestion(k, q));
+        if (hit) { (S.dupHidden[b.id] ||= []).push({ id: q.id, dupOf: hit.id }); continue; }
+      }
+      const item = { ...q, bankId: b.id };
+      S.q.set(q.id, item);
+      byKey.set(questionKey(item), item);
+      (byAns.get(ansKey(item)) || byAns.set(ansKey(item), []).get(ansKey(item))).push(item);
+    }
+  }
   S.stats = new Map((await db.getAll('qstats')).map((x) => [x.qid, x]));
   S.favs = new Map((await db.getAll('favs')).map((x) => [x.qid, x]));
   S.settings = (await db.kvGet('settings')) || { examDate: {} };
@@ -369,6 +385,7 @@ function officialMetaHtml(q) {
     ${o.version ? `<li>版本：${esc(o.version)}</li>` : ''}
     <li>原題號：${esc(o.originalNo)}</li>
     ${o.officialAnswerText ? `<li>官方公布答案：${esc(o.officialAnswerText)}（皆給分）</li>` : ''}
+    ${q.duplicates?.length ? `<li>重複題：亦見於 ${q.duplicates.map((d) => esc(d.source)).join('、')}（已合併為本題）</li>` : ''}
     ${o.url ? `<li><a href="${esc(o.url)}" target="_blank" rel="noopener">官方網址</a>${o.pdf ? `・<a href="${esc(o.pdf)}" target="_blank" rel="noopener">試題 PDF</a>` : ''}${o.answerPdf ? `・<a href="${esc(o.answerPdf)}" target="_blank" rel="noopener">答案 PDF</a>` : ''}</li>` : ''}</ul></div>`;
 }
 function currentRuleHtml(q) {
@@ -952,7 +969,7 @@ async function renderBank() {
       </form>
       <p class="small">格式範例：<a href="samples/import-sample.json" download>JSON 範例</a>・<a href="samples/import-sample.csv" download>CSV 範例</a></p>
       <div id="import-log" class="small"></div>
-      ${imported.length ? `<h4>已匯入</h4><ul class="records">${imported.map((b) => `<li><div><b>${esc(b.meta.title)}</b><small>${esc(SOURCE_TYPES[b.meta.sourceType])}・${esc(subjectOf(b.meta.subject)?.short || '')}・${b.questions.length} 題${b.meta.version ? '・' + esc(b.meta.version) : ''}</small></div><button class="btn small" data-act="del-bank" data-id="${esc(b.id)}">刪除</button></li>`).join('')}</ul>` : ''}
+      ${imported.length ? `<h4>已匯入</h4><ul class="records">${imported.map((b) => `<li><div><b>${esc(b.meta.title)}</b><small>${esc(SOURCE_TYPES[b.meta.sourceType])}・${esc(subjectOf(b.meta.subject)?.short || '')}・${b.questions.length} 題${b.meta.version ? '・' + esc(b.meta.version) : ''}${S.dupHidden[b.id]?.length ? `・<span data-testid="dup-hidden">${S.dupHidden[b.id].length} 題與已收錄題目重複，已自動略過</span>` : ''}</small></div><button class="btn small" data-act="del-bank" data-id="${esc(b.id)}">刪除</button></li>`).join('')}</ul>` : ''}
     </section>
     ${subjBlocks}
     <section class="card"><h2>資料管理</h2>
@@ -1014,7 +1031,8 @@ async function importBank(obj) {
   for (const q of qs) { if (ids.has(q.id)) { details.push(`ID 重複：${q.id}`); q.status = 'pending'; bad++; } ids.add(q.id); }
   await db.put('banks', { id: n.bank.id, meta: n.bank, questions: qs });
   await loadState();
-  return { ok: true, message: `已匯入「${n.bank.title}」${qs.length} 題：可練習 ${qs.length - bad - pending} 題，列為待審 ${bad + pending} 題（待審題不進入練習與模擬考）。`, details };
+  const dup = (S.dupHidden[n.bank.id] || []).length;
+  return { ok: true, message: `已匯入「${n.bank.title}」${qs.length} 題：可練習 ${qs.length - bad - pending - dup} 題，列為待審 ${bad + pending} 題（待審題不進入練習與模擬考）${dup ? `，另有 ${dup} 題與已收錄題目重複，已自動略過` : ''}。`, details };
 }
 
 // ---------- 加入主畫面 ----------

@@ -117,6 +117,35 @@ export function findNearDuplicates(questions, threshold = 0.6) {
  * 把匯入資料（JSON 物件）正規化為站內題目格式。
  * 支援：{ bank:{...}, questions:[...] }，答案可為字母或 1 起算數字。
  */
+// ---------- 重複題判定（建置去重與匯入去重共用） ----------
+/** 正規化：全半形統一、去除空白與標點、英文小寫 */
+export function normText(t) {
+  return String(t ?? '').normalize('NFKC').replace(/[\s　，。、；：「」『』（）()［］\[\]？?！!．.,;:"'“”‘’\-－_—~～…]/g, '').toLowerCase();
+}
+/** 完全重複的比對鍵：同科目＋正規化題幹＋選項集合（不論順序） */
+export function questionKey(q) {
+  return `${q.subject}|${normText(q.stem)}|${(q.options || []).map(normText).sort().join('|')}`;
+}
+function diceBigrams(a, b) {
+  const grams = (s) => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+  const A = grams(a); const B = grams(b);
+  let inter = 0; let na = 0; let nb = 0;
+  for (const v of A.values()) na += v;
+  for (const v of B.values()) nb += v;
+  for (const [k, v] of A) inter += Math.min(v, B.get(k) || 0);
+  return na + nb ? (2 * inter) / (na + nb) : 0;
+}
+/** 重複題：比對鍵相同；或題幹、選項相似度皆達 0.9 且正解內容相同（只差幾個字的同一題） */
+export function isDuplicateQuestion(a, b) {
+  if (a.subject !== b.subject) return false;
+  if (questionKey(a) === questionKey(b)) return true;
+  const ansA = normText(a.options?.[a.answer]); const ansB = normText(b.options?.[b.answer]);
+  if (!ansA || ansA !== ansB) return false;
+  const stemSim = diceBigrams(normText(a.stem), normText(b.stem));
+  if (stemSim < 0.9) return false;
+  return diceBigrams((a.options || []).map(normText).sort().join(''), (b.options || []).map(normText).sort().join('')) >= 0.9;
+}
+
 export function normalizeImport(obj, catalog) {
   const errors = [];
   if (!obj || typeof obj !== 'object' || !Array.isArray(obj.questions)) {
