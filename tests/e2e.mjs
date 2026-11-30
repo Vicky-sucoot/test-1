@@ -135,7 +135,7 @@ await check('內建人身保險國考試題：期別篩選、法規修訂題顯�
   assert((await page.textContent('main')).includes('共 4 題'), '人身保險模擬考應排除法規修訂與答案疑義題 4 題');
 });
 
-await check('申論題頁：列表、擬答存在本機、出題分析與參考解答', async () => {
+await check('申論題頁：人身保險國考與信託原創申論題、擬答存在本機、出題分析與參考解答', async () => {
   await nav('#/subject/life');
   await page.waitForSelector('[data-testid="essay-entry"]');
   await page.click('[data-testid="essay-entry"]');
@@ -155,6 +155,16 @@ await check('申論題頁：列表、擬答存在本機、出題分析與參考�
   assert(txt.includes('編寫解答') && txt.includes('保險法第33條') && (await page.locator('.essay-answer h3').count()) >= 3, '參考解答或法規依據未顯示');
   await page.click('[data-testid="essay-next"]');
   await page.waitForFunction(() => location.hash.endsWith('1302-2'));
+  // 信託：官方無申論題，提供原創申論題並標示「原創模擬題」
+  await nav('#/subject/trust');
+  await page.waitForSelector('[data-testid="essay-entry"]');
+  await page.click('[data-testid="essay-entry"]');
+  await page.waitForSelector('[data-testid="essay-item"]');
+  assert(await page.locator('[data-testid="essay-item"]').count() === 8, '信託原創申論題應為 8 題');
+  await page.click('[data-testid="essay-item"] >> nth=0');
+  await page.waitForSelector('[data-testid="essay"]');
+  const head = await page.textContent('[data-testid="essay"] .q-tags');
+  assert(head.includes('原創模擬題') && !(await page.textContent('[data-testid="essay"]')).includes('考選部試題 PDF'), `信託申論題來源標示不符：${head}`);
 });
 
 let firstWrongQid = null;

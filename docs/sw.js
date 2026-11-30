@@ -1,6 +1,6 @@
 /* 金融證照刷題站 Service Worker：預先快取全部 App 檔案與題庫，離線冷啟動 */
 // <precache> 由 tools/gen-sw-manifest.mjs 產生，請勿手改
-const VERSION = '3be80ddab213';
+const VERSION = '1cb7184a53c8';
 const PRECACHE = [
   "./",
   "css/app.css",

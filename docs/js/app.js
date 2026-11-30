@@ -766,9 +766,9 @@ async function loadEssays() {
     const r = await fetch(S.catalog.essays);
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
-    S.essays = d.essays || []; S.essayNote = d.note || '';
-    await db.kvSet('essays', { essays: S.essays, note: S.essayNote });
-  } catch (e) { console.warn('申論題載入失敗，改用本機副本', e); const d = (await db.kvGet('essays')) || {}; S.essays = d.essays || []; S.essayNote = d.note || ''; }
+    S.essays = d.essays || []; S.essayNotes = d.notes || {};
+    await db.kvSet('essays', { essays: S.essays, notes: S.essayNotes });
+  } catch (e) { console.warn('申論題載入失敗，改用本機副本', e); const d = (await db.kvGet('essays')) || {}; S.essays = d.essays || []; S.essayNotes = d.notes || {}; }
 }
 /** 極簡 Markdown：### 標題、- 項目、1. 編號、| 表格 |、**粗體**；內容一律先跳脫 */
 function mdHtml(text) {
@@ -812,11 +812,11 @@ async function renderEssays(subjectId) {
   view().innerHTML = `
     <div class="crumb"><a href="#/">首頁</a> › <a href="#/subject/${subjectId}">${esc(subj.short)}</a> › 申論題</div>
     <h1 class="page-title">申論題分析與解答</h1>
-    <p class="muted small">${esc(S.essayNote || '')}</p>
+    <p class="muted small">${esc((S.essayNotes || {})[subjectId] || '')}</p>
     ${list.length ? '' : '<section class="card center"><p class="empty">本科目前沒有申論題。</p></section>'}
     ${papers.map((pk) => {
       const items = list.filter((e) => `${e.period}｜${e.paper}` === pk);
-      return `<section class="card"><h2>${esc(items[0].paper)}</h2><p class="muted small">${esc(items[0].period)}・試題代號 ${esc(items[0].code || '')}</p>
+      return `<section class="card"><h2>${esc(items[0].paper)}</h2><p class="muted small">${esc(items[0].period)}${items[0].code ? `・試題代號 ${esc(items[0].code)}` : ''}</p>
         ${items.map((e) => { const d = drafts[list.indexOf(e)]; return `<a class="row-link essay-row" href="#/essay/${esc(e.id)}" data-testid="essay-item"><span><b>${esc(e.no)}、</b>${esc(e.prompt.slice(0, 46))}…</span><span class="muted small">${e.points ? `${e.points} 分` : ''}${d ? '・✎ 已擬答' : ''} ›</span></a>`; }).join('')}
       </section>`;
     }).join('')}`;
@@ -833,15 +833,15 @@ async function renderEssay(id) {
   view().innerHTML = `
     <div class="crumb"><a href="#/">首頁</a> › <a href="#/subject/${e.subject}">${esc(subj.short)}</a> › <a href="#/essays/${e.subject}">申論題</a></div>
     <article class="card essay" data-testid="essay">
-      <div class="q-tags"><span class="badge b-past">官方歷屆試題</span><span class="tag">${esc(e.paper)}</span><span class="tag muted">${esc(e.period)} 申論題${esc(e.no)}</span>${e.points ? `<span class="tag">${e.points} 分</span>` : ''}</div>
+      <div class="q-tags">${sourceBadge(e.sourceType || 'official_past')}<span class="tag">${esc(e.paper)}</span><span class="tag muted">${esc(e.period)} 申論題${esc(e.no)}</span>${e.points ? `<span class="tag">${e.points} 分</span>` : ''}</div>
       <p class="essay-prompt">${esc(e.prompt)}</p>
-      <p class="small"><a href="${esc(e.pdf || e.url)}" target="_blank" rel="noopener">考選部試題 PDF</a>・<a href="${esc(e.url)}" target="_blank" rel="noopener">考選部考畢試題查詢</a></p>
+      ${e.url ? `<p class="small"><a href="${esc(e.pdf || e.url)}" target="_blank" rel="noopener">考選部試題 PDF</a>・<a href="${esc(e.url)}" target="_blank" rel="noopener">考選部考畢試題查詢</a></p>` : '<p class="muted small">本題為本站依測驗範圍編寫的原創申論題，非官方試題。</p>'}
       <h3>我的擬答</h3>
       <textarea class="essay-draft" rows="7" placeholder="先寫下作答大綱或完整擬答，只會存在這台裝置。" data-testid="essay-draft">${esc(draft)}</textarea>
       <p class="muted small" id="draft-state">${draft ? '已存在本機' : '輸入後自動儲存在本機'}</p>
       <details class="essay-sec" data-testid="essay-analysis"><summary>出題分析與作答架構</summary><ul>${e.analysis.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></details>
       <details class="essay-sec" data-testid="essay-answer"><summary>參考解答 <span class="label">${esc(e.label || '編寫解答')}</span></summary><div class="essay-answer">${mdHtml(e.answer)}</div>
-        ${essayLegalHtml(e)}<p class="muted small">參考解答為本站編寫，考選部不公布申論題標準答案；涉及時事或法規的內容以查核日期當時為準。</p></details>
+        ${essayLegalHtml(e)}<p class="muted small">${e.sourceType === 'original' ? '題目與參考解答皆為本站編寫' : '參考解答為本站編寫，考選部不公布申論題標準答案'}；涉及時事或法規的內容以查核日期當時為準。</p></details>
     </article>
     <div class="action-bar">${i > 0 ? `<a class="btn" href="#/essay/${esc(list[i - 1].id)}">上一題</a>` : `<a class="btn" href="#/essays/${e.subject}">回列表</a>`}${i < list.length - 1 ? `<a class="btn primary" href="#/essay/${esc(list[i + 1].id)}" data-testid="essay-next">下一題</a>` : `<a class="btn primary" href="#/essays/${e.subject}">回列表</a>`}</div>`;
   let t = null;

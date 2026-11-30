@@ -222,17 +222,17 @@ const moexFile = (t, s) => `https://wwwq.moex.gov.tw/exam/wHandExamQandA_File.as
 {
   const dir = join(root, 'bank-src/essays');
   const essays = [];
-  let note = '';
+  const notes = {};
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
     const src = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-    note = src.note;
     for (const e of src.essays) {
+      notes[e.subject] = [notes[e.subject], src.note].filter(Boolean).join(' ');
       for (const k of ['id', 'subject', 'period', 'paper', 'no', 'prompt', 'answer']) if (!e[k]) throw new Error(`${f} ${e.id || '?'} 缺少 ${k}`);
       if (!Array.isArray(e.analysis) || !e.analysis.length) throw new Error(`${f} ${e.id} 缺少出題分析`);
-      essays.push({ ...e, legalBasis: (e.legalBasis || []).length ? lawRefs(e.legalBasis.join('；')) : [], checkedDate: src.checkedDate, label: '編寫解答' });
+      essays.push({ sourceType: 'official_past', ...e, legalBasis: (e.legalBasis || []).length ? lawRefs(e.legalBasis.join('；')) : [], checkedDate: src.checkedDate, label: '編寫解答' });
     }
   }
   if (new Set(essays.map((e) => e.id)).size !== essays.length) throw new Error('申論題 ID 重複');
-  writeFileSync(join(root, 'docs/data/essays.json'), JSON.stringify({ format: 'fin-quiz-essays/v1', note, essays }) + '\n');
+  writeFileSync(join(root, 'docs/data/essays.json'), JSON.stringify({ format: 'fin-quiz-essays/v1', notes, essays }) + '\n');
   console.log(`essays: ${essays.length} 題申論題`);
 }
