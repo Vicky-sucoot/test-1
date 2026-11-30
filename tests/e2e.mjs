@@ -470,6 +470,24 @@ await check('弱點分析：章節正確率排序、首頁推薦、練習最弱�
   assert(/還差 .*分/.test(await page.textContent('[data-testid="pass-gap"]')), '未顯示距合格差距');
 });
 
+await check('考試要點與報名注意事項：首頁入口在選項前、三科切換、內容與官方來源', async () => {
+  await nav('#/');
+  await page.waitForSelector('[data-testid="guide-entry"]');
+  const before = await page.evaluate(() => { const g = document.querySelector('[data-testid="guide-entry"]'); const q = document.querySelector('.quick'); return !!(g && q && (g.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+  assert(before, '考試要點入口應位於首頁快捷選項之前');
+  await page.click('[data-testid="guide-entry"]');
+  await page.waitForSelector('[data-testid="guide"]');
+  for (const [id, key] of [['ethics', '250 元'], ['trust', '565 元'], ['life', '600 元']]) {
+    await page.click(`[data-testid="guide-tab-${id}"]`);
+    await page.waitForFunction((k) => document.querySelector('main')?.textContent.includes(k), key);
+    const txt = await page.textContent('main');
+    assert(txt.includes('考試要點') && txt.includes('報名注意事項') && txt.includes('資料來源'), `${id} 考試要點頁缺少段落`);
+  }
+  await nav('#/subject/trust');
+  await page.click('[data-testid="subject-guide"]');
+  await page.waitForSelector('[data-testid="guide-tab-trust"].on');
+});
+
 await check('搜尋題目：關鍵字與科目篩選、標示關鍵字、從結果開始練習', async () => {
   await nav('#/search');
   await page.waitForSelector('[data-testid="search-input"]');

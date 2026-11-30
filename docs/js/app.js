@@ -181,6 +181,7 @@ const routes = [
   [/^#\/essays\/(\w+)$/, (m) => renderEssays(m[1])],
   [/^#\/essay\/([\w-]+)$/, (m) => renderEssay(m[1])],
   [/^#\/search(?:\?(.*))?$/, (m) => renderSearch(m[1] || '')],
+  [/^#\/guide(?:\/(\w+))?$/, (m) => renderGuide(m[1])],
   [/^#\/bank$/, renderBank],
   [/^#\/install$/, renderInstall],
 ];
@@ -236,6 +237,7 @@ async function renderHome() {
   }).join('');
   view().innerHTML = `
     ${offlineBadge()}
+    <a class="card guide-entry" href="#/guide" data-testid="guide-entry"><span class="qb-icon" aria-hidden="true">📋</span><span><b>考試要點（注意事項）、報名注意事項</b><small>三科題型、合格標準、試場規則、報名方式與費用</small></span><span class="chev" aria-hidden="true">›</span></a>
     <div class="quick">
       ${last ? `<a class="quick-btn primary" href="${sessionLink(last)}" data-testid="continue"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>${esc(last.title)}・${esc(sessionProgress(last))}</small></span></a>`
     : `<div class="quick-btn disabled"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>目前沒有進行中的練習或測驗</small></span></div>`}
@@ -356,6 +358,7 @@ async function renderSubject(id) {
       </form>
     </section>
 
+    ${subj.guide ? `<a class="card guide-entry" href="#/guide/${id}" data-testid="subject-guide"><span class="qb-icon" aria-hidden="true">📋</span><span><b>考試要點與報名注意事項</b><small>題型、合格標準、試場規則、報名方式</small></span><span class="chev" aria-hidden="true">›</span></a>` : ''}
     ${essayCount(id) ? `<section class="card">
       <h2>申論題分析與解答</h2>
       <p class="muted small">國家考試申論題 ${essayCount(id)} 題：出題分析、作答架構與參考解答，可先自己擬答再對照。</p>
@@ -1083,6 +1086,33 @@ async function renderRecords() {
 }
 
 // ---------- 題庫頁 ----------
+// ---------- 考試要點與報名注意事項 ----------
+function renderGuide(subjectId) {
+  const subs = S.catalog.subjects.filter((x) => x.guide);
+  if (!subs.length) { go('#/'); return; }
+  let sid = subjectId && subs.some((x) => x.id === subjectId) ? subjectId : null;
+  if (!sid) { try { sid = localStorage.getItem('guideTab'); } catch { sid = null; } }
+  if (!subs.some((x) => x.id === sid)) sid = subs[0].id;
+  try { localStorage.setItem('guideTab', sid); } catch { /* 無痕模式等情況忽略 */ }
+  const subj = subs.find((x) => x.id === sid); const g = subj.guide;
+  setTitle('考試要點與報名注意事項');
+  view().innerHTML = `
+    <div class="crumb"><a href="#/">首頁</a> › 考試要點與報名注意事項</div>
+    <h1 class="page-title">考試要點與報名注意事項</h1>
+    <nav class="guide-tabs" role="tablist" aria-label="選擇科目">${subs.map((x) => `<a role="tab" href="#/guide/${x.id}" aria-selected="${x.id === sid}" class="${x.id === sid ? 'on' : ''}" data-testid="guide-tab-${x.id}">${x.icon} ${esc(x.short)}</a>`).join('')}</nav>
+    <section class="card guide-head" data-testid="guide">
+      <h2>${esc(subj.exam?.title || subj.name)}</h2>
+      <p class="muted small">主辦：${esc(g.organizer)}</p>
+    </section>
+    ${g.sections.map((sec) => `<section class="card guide-sec"><h2>${esc(sec.title)}</h2><ul class="guide-list">${sec.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('')}
+    <section class="card guide-src">
+      <h2>資料來源</h2>
+      <ul class="guide-list">${g.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></li>`).join('')}</ul>
+      <p class="muted small">本頁依官方簡章整理（查核日 ${esc(g.checkedDate)}）。報名日期、費用與規則以主辦單位最新公告為準。</p>
+    </section>
+    <div class="guide-actions"><a class="btn" href="#/">回首頁</a><a class="btn primary" href="#/subject/${sid}">開始練習 ${esc(subj.short)}</a></div>`;
+}
+
 async function renderBank() {
   setTitle('題庫');
   const imported = S.banks.filter((b) => b.meta?.imported);
