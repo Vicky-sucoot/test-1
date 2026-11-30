@@ -74,10 +74,11 @@ const TRUST_CH = {
   金: '金錢信託', 不: '不動產信託', 有: '有價證券信託', 證: '金融資產證券化', 保: '保管銀行業務', 他: '其他相關信託實務',
 };
 const TRUST_CHECKED = '2026-11-30';
+// yi：同一份信託法規試卷亦為「信託法規乙科」該期試題（台灣金融研訓院同日舉辦，試題 PDF 與答案逐題相同）
 const TRUST_PERIODS = [
-  { period: '第61期', key: '61', phid: 430, pdf: '644262' },
-  { period: '第62期', key: '62', phid: 457, pdf: '666078' },
-  { period: '第63期', key: '63', phid: 463, pdf: '695007' },
+  { period: '第61期', key: '61', phid: 430, pdf: '644262', yi: { period: '信託法規乙科 第43期', phid: 432, pdf: '644263' } },
+  { period: '第62期', key: '62', phid: 457, pdf: '666078', yi: { period: '信託法規乙科 第44期', phid: 458, pdf: '666080' } },
+  { period: '第63期', key: '63', phid: 463, pdf: '695007', yi: { period: '信託法規乙科 第45期', phid: 464, pdf: '695009' } },
 ];
 const PARTS = [{ id: 'law', code: 'L', name: '信託法規', pdfNo: 1 }, { id: 'practice', code: 'P', name: '信託實務', pdfNo: 2 }];
 const TRUST_DIR = join(root, 'bank-src/official/trust');
@@ -122,6 +123,14 @@ for (const p of TRUST_PERIODS) {
         },
         status: 'active',
       };
+      if (part.id === 'law' && p.yi) {
+        item.official.alsoIn = [{
+          period: p.yi.period, originalNo: String(q.no),
+          url: `https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=${p.yi.phid}`,
+          pdf: `https://service.tabf.org.tw/BEExam/Doc/ExamHistoryEdit/${p.yi.pdf}-1.pdf`,
+          answerPdf: `https://service.tabf.org.tw/BEExam/Doc/ExamHistoryEdit/${p.yi.pdf}-2.pdf`,
+        }];
+      }
       if (accepted.length > 1) {
         // 官方答案公布兩個選項皆給分（試題疑義更正）：兩者皆判為答對
         item.acceptAnswers = accepted;

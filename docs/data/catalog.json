@@ -1,7 +1,7 @@
 {
   "format": "fin-quiz-catalog/v1",
   "appName": "金融證照刷題站",
-  "dataVersion": "2026.11.30-5",
+  "dataVersion": "2026.11.30-6",
   "checkedDate": "2026-11-27",
   "subjects": [
     {
@@ -185,9 +185,21 @@
         {
           "period": "第63期",
           "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=463"
+        },
+        {
+          "period": "信託法規乙科 第43期",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=432"
+        },
+        {
+          "period": "信託法規乙科 第44期",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=458"
+        },
+        {
+          "period": "信託法規乙科 第45期",
+          "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=464"
         }
       ],
-      "officialStatus": "已內建台灣金融研訓院公布之第61–63期官方歷屆試題（信託法規50題＋信託實務80題，共390題），題目、選項與答案依官方 PDF 收錄，每題保留期別、科目與原題號並附編寫解析。網站未載明轉載授權條件，依使用者指示收錄；其他期別可由「題庫」頁匯入。",
+      "officialStatus": "已內建台灣金融研訓院公布之第61–63期官方歷屆試題（信託法規50題＋信託實務80題，共390題），題目、選項與答案依官方 PDF 收錄，每題保留期別、科目與原題號並附編寫解析。信託法規乙科第43–45期與同期一般測驗（第61–63期）的信託法規試卷及答案完全相同，已併入同一題目並標示乙科期別與題號，可在「歷屆期別」選擇乙科練習。網站未載明轉載授權條件，依使用者指示收錄；其他期別可由「題庫」頁匯入。",
       "officialLinks": [
         {
           "title": "台灣金融研訓院歷屆試題",

@@ -101,6 +101,9 @@ await check('內建信託官方歷屆試題：第61–63期依期別、科目篩
     await page.selectOption('select[name=period]', p);
     assert(await page.textContent('#avail') === '130', `${p} 應為 130 題`);
   }
+  await page.selectOption('select[name=period]', '信託法規乙科 第45期');
+  assert(await page.textContent('#avail') === '50', '信託法規乙科第45期應為 50 題（與第63期信託法規同一試卷）');
+  await page.selectOption('select[name=period]', '第63期');
   await page.check('input[name=part][value=law]', { force: true });
   assert(await page.textContent('#avail') === '50', '第63期信託法規應為 50 題');
   await page.selectOption('select[name=count]', '10');
@@ -112,7 +115,7 @@ await check('內建信託官方歷屆試題：第61–63期依期別、科目篩
   await page.click('[data-testid="submit"]');
   await page.waitForSelector('[data-testid="explain"]');
   const ex = await page.textContent('[data-testid="explain"]');
-  assert(ex.includes('編寫解析') && ex.includes('官方出處') && ex.includes('信託法規'), '詳解、官方出處或科目缺漏');
+  assert(ex.includes('編寫解析') && ex.includes('官方出處') && ex.includes('信託法規') && ex.includes('信託法規乙科 第45期'), '詳解、官方出處、科目或乙科期別缺漏');
   const multi = await page.evaluate(() => { const { S, isRight } = window.__finQuiz; const q = S.q.get('TRU-P63-P-68'); return q && [0, 1, 2, 3].map((i) => isRight(q, i)).join(','); });
   assert(multi === 'true,false,false,true', `多重給分判定不符（第63期實務第68題應 A、D 皆對）：${multi}`);
 });

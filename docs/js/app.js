@@ -116,7 +116,7 @@ function pool(subjectId, f = {}) {
     if (f.part && q.part !== f.part) continue;
     if (f.chapter && q.chapter !== f.chapter) continue;
     if (f.source && q.sourceType !== f.source) continue;
-    if (f.period && (q.official?.period || '') !== f.period) continue;
+    if (f.period && (q.official?.period || '') !== f.period && !(q.official?.alsoIn || []).some((a) => a.period === f.period)) continue;
     if (!versionApplies(q)) continue;
     if (f.forMock && q.excludeFromMock) continue;
     if (f.unseen && (S.stats.get(q.id)?.attempts || 0) > 0) continue;
@@ -256,7 +256,7 @@ function chapterOptions(subj, part) {
 }
 function periodsOf(subjectId) {
   const set = new Set();
-  for (const q of S.q.values()) if (q.subject === subjectId && q.official?.period) set.add(q.official.period);
+  for (const q of S.q.values()) if (q.subject === subjectId && q.official?.period) { set.add(q.official.period); for (const a of q.official.alsoIn || []) set.add(a.period); }
   return [...set].sort();
 }
 
@@ -385,6 +385,7 @@ function officialMetaHtml(q) {
     ${o.version ? `<li>版本：${esc(o.version)}</li>` : ''}
     <li>原題號：${esc(o.originalNo)}</li>
     ${o.officialAnswerText ? `<li>官方公布答案：${esc(o.officialAnswerText)}（皆給分）</li>` : ''}
+    ${o.alsoIn?.length ? o.alsoIn.map((a) => `<li>同一試卷亦為 ${esc(a.period)} 第${esc(a.originalNo)}題（<a href="${esc(a.pdf)}" target="_blank" rel="noopener">試題</a>・<a href="${esc(a.answerPdf)}" target="_blank" rel="noopener">答案</a>）</li>`).join('') : ''}
     ${q.duplicates?.length ? `<li>重複題：亦見於 ${q.duplicates.map((d) => esc(d.source)).join('、')}（已合併為本題）</li>` : ''}
     ${o.url ? `<li><a href="${esc(o.url)}" target="_blank" rel="noopener">官方網址</a>${o.pdf ? `・<a href="${esc(o.pdf)}" target="_blank" rel="noopener">試題 PDF</a>` : ''}${o.answerPdf ? `・<a href="${esc(o.answerPdf)}" target="_blank" rel="noopener">答案 PDF</a>` : ''}</li>` : ''}</ul></div>`;
 }
