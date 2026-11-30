@@ -123,6 +123,8 @@ await check('內建人身保險國考試題：期別篩選、法規修訂題顯�
   await page.selectOption('select[name=source]', 'official_past');
   await page.selectOption('select[name=period]', '113年 人身保險代理人普考');
   assert(await page.textContent('#avail') === '160', '人身保險代理人普考測驗題應為 160 題');
+  await page.selectOption('select[name=period]', '114年 人身保險代理人普考');
+  assert(await page.textContent('#avail') === '160', '114年人身保險代理人普考測驗題應為 160 題');
   const r = await page.evaluate(() => {
     const { S, isRight } = window.__finQuiz;
     const q = S.q.get('LIF-M113-1302-18'); const m = S.q.get('LIF-M113-2302-39');
@@ -132,15 +134,15 @@ await check('內建人身保險國考試題：期別篩選、法規修訂題顯�
   assert(r.multi === 'false,true,false,true', `多重給分判定不符：${r.multi}`);
   await page.goto(BASE + '#/exam-intro/life');
   await page.waitForSelector('[data-testid="start-mock"]');
-  assert((await page.textContent('main')).includes('共 4 題'), '人身保險模擬考應排除法規修訂與答案疑義題 4 題');
+  assert((await page.textContent('main')).includes('共 5 題'), '人身保險模擬考應排除法規修訂與答案疑義題 5 題（113年 4 題、114年 1 題）');
 });
 
-await check('申論題頁：人身保險國考與信託原創申論題、擬答存在本機、出題分析與參考解答', async () => {
+await check('申論題頁：人身保險國考與信託、金融常識原創申論題、擬答存在本機、出題分析與參考解答', async () => {
   await nav('#/subject/life');
   await page.waitForSelector('[data-testid="essay-entry"]');
   await page.click('[data-testid="essay-entry"]');
   await page.waitForSelector('[data-testid="essay-item"]');
-  assert(await page.locator('[data-testid="essay-item"]').count() === 8, '人身保險申論題應為 8 題');
+  assert(await page.locator('[data-testid="essay-item"]').count() === 16, '人身保險申論題應為 16 題（113、114年各 8 題）');
   await page.click('[data-testid="essay-item"] >> nth=0');
   await page.waitForSelector('[data-testid="essay"]');
   await page.fill('[data-testid="essay-draft"]', '我的擬答：第30條、第33條、第29條');
@@ -165,6 +167,9 @@ await check('申論題頁：人身保險國考與信託原創申論題、擬答�
   await page.waitForSelector('[data-testid="essay"]');
   const head = await page.textContent('[data-testid="essay"] .q-tags');
   assert(head.includes('原創模擬題') && !(await page.textContent('[data-testid="essay"]')).includes('考選部試題 PDF'), `信託申論題來源標示不符：${head}`);
+  await nav('#/essays/ethics');
+  await page.waitForSelector('[data-testid="essay-item"]');
+  assert(await page.locator('[data-testid="essay-item"]').count() === 8, '金融常識原創申論題應為 8 題');
 });
 
 let firstWrongQid = null;
