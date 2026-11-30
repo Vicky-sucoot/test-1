@@ -218,7 +218,7 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .steps li { margin: 6px 0; }
 
 /* 導覽 */
-.tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--navy); padding-bottom: var(--safe-b); box-shadow: 0 -2px 8px rgba(0,0,0,.15); }
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--navy); padding-bottom: var(--safe-b); box-shadow: 0 -2px 8px rgba(0,0,0,.15); }
 .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; color: #c9d3e4; text-decoration: none; font-size: 13px; gap: 1px; }
 .tabbar a span { font-size: 21px; line-height: 1; }
 .tabbar a.on { color: var(--gold); font-weight: 700; }
@@ -246,3 +246,21 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .tbl-wrap { overflow-x: auto; margin: 8px 0; -webkit-overflow-scrolling: touch; }
 .essay-tbl { min-width: 560px; font-size: 14px; }
 .essay-tbl th, .essay-tbl td { vertical-align: top; text-align: left; }
+
+.backup-tip { display: block; text-decoration: none; color: inherit; border-left: 4px solid var(--gold); }
+.backup-tip span { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+/* 弱點分析 */
+.weak-list { list-style: none; padding: 0; margin: 6px 0 0; }
+.weak-list li { padding: 10px 0; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.weak-row { display: flex; justify-content: space-between; gap: 8px; }
+.weak-list .btn.small { justify-self: start; }
+.progress.thin { height: 6px; }
+.rec-card .row-link { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; color: inherit; }
+.notice.gap { background: #fff7e6; border: 1px solid #e9c97a; color: inherit; }
+
+/* 搜尋 */
+.search-hit p { margin: 6px 0; line-height: 1.6; }
+.search-hit mark, .search-results mark { background: var(--gold-soft); color: inherit; padding: 0 1px; border-radius: 3px; }
+.tabbar a { min-width: 0; }
+.rec-card .row-link > b { white-space: nowrap; }

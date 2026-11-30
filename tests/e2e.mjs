@@ -429,6 +429,92 @@ await check('飛航模式：冷啟動、刷題看詳解、重練錯題、續考�
   await ctx.setOffline(false);
 });
 
+await check('弱點分析：章節正確率排序、首頁推薦、練習最弱章節；模擬考未合格顯示差距', async () => {
+  // 模擬某章節多次答錯，確保至少有一個章節達分析門檻
+  await page.evaluate(async () => {
+    const { S, db } = window.__finQuiz;
+    const qs = [...S.q.values()].filter((q) => q.subject === 'trust' && q.chapter === '保管銀行業務' && q.status !== 'pending').slice(0, 30);
+    for (const q of qs) await db.put('qstats', { qid: q.id, subject: q.subject, part: q.part, chapter: q.chapter, attempts: 5, correct: 0, wrongCount: 5, inWrong: true, lastTs: Date.now() });
+  });
+  await nav('#/subject/trust');
+  await page.reload();
+  await page.waitForSelector('[data-testid="weak-card"] li');
+  // 測試端獨立計算：各章節（作答≥5次）正確率最低值
+  const minAcc = await page.evaluate(() => {
+    const { S } = window.__finQuiz; const agg = {};
+    for (const st of S.stats.values()) { const q = S.q.get(st.qid); if (!q || q.subject !== 'trust') continue; const a = (agg[q.chapter] ||= { att: 0, cor: 0 }); a.att += st.attempts || 0; a.cor += st.correct || 0; }
+    return Math.min(...Object.values(agg).filter((a) => a.att >= 5).map((a) => Math.round((a.cor / a.att) * 100)));
+  });
+  const top = await page.evaluate(() => { const li = document.querySelector('[data-testid="weak-card"] li'); return { chapter: li.querySelector('span').childNodes[0].textContent.replace(/^1\.\s*/, '').trim(), acc: Number(li.querySelector('b').textContent.replace('%', '')) }; });
+  assert(top.acc === minAcc, `弱點卡第一名不是正確率最低的章節：${JSON.stringify(top)} vs ${minAcc}`);
+  await page.goto(BASE + '#/');
+  await page.waitForSelector('[data-testid="weak-rec"]');
+  assert((await page.textContent('[data-testid="weak-rec"]')).includes(top.chapter), `首頁推薦未包含最弱章節 ${top.chapter}`);
+  await nav('#/subject/trust');
+  await page.waitForSelector('[data-testid="weak-practice-0"]');
+  await page.click('[data-testid="weak-practice-0"]');
+  await page.waitForSelector('article.question');
+  const info = await page.evaluate(() => { const { S } = window.__finQuiz; const id = document.querySelector('article.question').dataset.qid; return { chapter: S.q.get(id).chapter, inWrong: !!S.stats.get(id)?.inWrong }; });
+  assert(info.chapter === top.chapter, `弱點練習題目章節不符：${info.chapter} vs ${top.chapter}`);
+  assert(info.inWrong, '弱點練習應優先出錯題本的題目');
+  // 先前未合格的模擬考成績頁：顯示距合格差距
+  const failed = await page.evaluate(async () => (await window.__finQuiz.db.getAll('sessions')).find((x) => x.status === 'done' && x.kind === 'exam' && x.result?.passed === false)?.id);
+  assert(failed, '找不到未合格的模擬考紀錄');
+  await page.goto(BASE + '#/result/' + failed);
+  await page.waitForSelector('[data-testid="pass-gap"]');
+  assert(/還差 .*分/.test(await page.textContent('[data-testid="pass-gap"]')), '未顯示距合格差距');
+});
+
+await check('搜尋題目：關鍵字與科目篩選、標示關鍵字、從結果開始練習', async () => {
+  await nav('#/search');
+  await page.waitForSelector('[data-testid="search-input"]');
+  await page.fill('[data-testid="search-input"]', '信託監察人');
+  await page.selectOption('#search-form select[name=s]', 'trust');
+  await page.click('[data-testid="search-submit"]');
+  await page.waitForSelector('[data-testid="search-count"]');
+  const n = Number(await page.textContent('[data-testid="search-count"] b'));
+  assert(n >= 10, `信託監察人搜尋結果過少：${n}`);
+  assert(await page.locator('[data-testid="search-hit"] mark').count() > 0, '未標示關鍵字');
+  const none = await page.evaluate(() => [...document.querySelectorAll('[data-testid="search-hit"]')].some((el) => !el.textContent.includes('信託')));
+  assert(!none, '搜尋結果含不相關題目');
+  await page.click('[data-testid="search-hit"] >> nth=0 >> [data-act="practice-one"]');
+  await page.waitForSelector('article.question');
+  assert((await page.textContent('[data-testid="q-index"]')).includes('1'), '未開啟練習');
+  // 多關鍵字（AND）
+  await nav('#/search?q=' + encodeURIComponent('保險法 復效'));
+  await page.waitForSelector('[data-testid="search-count"]');
+  const m = Number(await page.textContent('[data-testid="search-count"] b'));
+  assert(m > 0 && m < n * 20, `多關鍵字搜尋結果不合理：${m}`);
+});
+
+await check('備份與還原：匯出備份檔、清除紀錄後匯入還原，錯題本與統計恢復', async () => {
+  await page.goto(BASE + '#/');
+  await page.reload();
+  await page.waitForSelector('[data-testid="wrong-total"]');
+  const before = await page.evaluate(() => ({ wrong: document.querySelector('[data-testid="wrong-total"]').textContent, stats: window.__finQuiz.S.stats.size }));
+  assert(before.stats > 0, '測試前應已有作答紀錄');
+  await page.goto(BASE + '#/bank');
+  await page.waitForSelector('[data-testid="backup-export"]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid="backup-export"]')]);
+  const { readFileSync } = await import('node:fs');
+  const file = readFileSync(await dl.path(), 'utf8');
+  const obj = JSON.parse(file);
+  assert(obj.format === 'fin-quiz-backup/v1' && obj.data.qstats.length === before.stats, '備份檔內容不符');
+  await page.click('[data-testid="reset"]'); // dialog 自動確認
+  await page.waitForFunction(() => window.__finQuiz.S.stats.size === 0);
+  await page.goto(BASE + '#/bank');
+  await page.waitForSelector('[data-testid="restore-file"]');
+  await page.setInputFiles('[data-testid="restore-file"]', { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await page.click('[data-testid="restore-submit"]');
+  await page.waitForSelector('[data-testid="restore-log"] p.ok');
+  const after = await page.evaluate(() => window.__finQuiz.S.stats.size);
+  assert(after === before.stats, `還原後統計題數不符：${after} vs ${before.stats}`);
+  assert(String(await wrongTotal()) === before.wrong, '還原後錯題本題數不符');
+  // 再還原一次不應重複新增作答歷史
+  const again = await page.evaluate(async (f) => window.__finQuiz.restoreBackup(JSON.parse(f)), file);
+  assert(again.attempts === 0 && again.qstats === 0, `重複還原不應再新增：${JSON.stringify(again)}`);
+});
+
 if (!process.env.BASE_URL) {
   await check('App 更新：偵測到新版時顯示重新載入提示，重新載入後作答紀錄與錯題保留', async () => {
     const { readFileSync, writeFileSync } = await import('node:fs');

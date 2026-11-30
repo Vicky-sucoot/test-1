@@ -92,6 +92,7 @@ async function loadState() {
   S.stats = new Map((await db.getAll('qstats')).map((x) => [x.qid, x]));
   S.favs = new Map((await db.getAll('favs')).map((x) => [x.qid, x]));
   S.settings = (await db.kvGet('settings')) || { examDate: {} };
+  S.lastBackup = await db.kvGet('lastBackup');
 }
 
 function bankOf(q) { return S.banks.find((b) => b.id === q.bankId); }
@@ -176,8 +177,10 @@ const routes = [
   [/^#\/wrong\/(\w+)$/, (m) => renderWrong(m[1])],
   [/^#\/fav\/(\w+)$/, (m) => renderFav(m[1])],
   [/^#\/records$/, renderRecords],
+  [/^#\/weak\/(\w+)(?:\/(.+))?$/, (m) => startWeakPractice(m[1], m[2] ? decodeURIComponent(m[2]) : '')],
   [/^#\/essays\/(\w+)$/, (m) => renderEssays(m[1])],
   [/^#\/essay\/([\w-]+)$/, (m) => renderEssay(m[1])],
+  [/^#\/search(?:\?(.*))?$/, (m) => renderSearch(m[1] || '')],
   [/^#\/bank$/, renderBank],
   [/^#\/install$/, renderInstall],
 ];
@@ -194,7 +197,7 @@ async function route() {
   go('#/');
 }
 function setNav(h) {
-  const key = h.startsWith('#/wrong') ? 'wrong' : h.startsWith('#/records') || h.startsWith('#/result') ? 'records' : h.startsWith('#/bank') || h.startsWith('#/install') ? 'bank' : 'home';
+  const key = h.startsWith('#/search') ? 'search' : h.startsWith('#/wrong') ? 'wrong' : h.startsWith('#/records') || h.startsWith('#/result') ? 'records' : h.startsWith('#/bank') || h.startsWith('#/install') ? 'bank' : 'home';
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.nav === key));
   const inExam = h.startsWith('#/exam/');
   document.body.classList.toggle('in-exam', inExam);
@@ -238,6 +241,12 @@ async function renderHome() {
     : `<div class="quick-btn disabled"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>目前沒有進行中的練習或測驗</small></span></div>`}
       <a class="quick-btn" href="#/wrong" data-testid="wrong-shortcut"><span class="qb-icon" aria-hidden="true">↻</span><span><b>重練錯題</b><small>待重練 <b data-testid="wrong-total">${totalWrong}</b> 題</small></span></a>
     </div>
+    ${S.stats.size >= 20 && (!S.lastBackup || now() - S.lastBackup > 14 * 864e5) ? `<a class="card backup-tip" href="#/bank" data-testid="backup-tip"><b>💾 建議備份作答紀錄</b><span>${S.lastBackup ? `上次備份是 ${esc(fmtDate(S.lastBackup))}` : '尚未備份過'}，紀錄只存在這台裝置，到「題庫」頁匯出備份檔即可。</span></a>` : ''}
+    ${(() => {
+      const recs = S.catalog.subjects.map((x) => ({ s: x, w: weakChapters(x.id, 1)[0] })).filter((r) => r.w);
+      if (!recs.length) return '';
+      return `<section class="card rec-card" data-testid="weak-rec"><h2>推薦練習</h2>${recs.map((r) => `<a class="row-link" href="#/weak/${r.s.id}/${encodeURIComponent(r.w.chapter)}"><span>${r.s.icon} ${esc(r.s.short)}・<b>${esc(r.w.chapter)}</b><small class="muted">　正確率 ${r.w.acc}%</small></span><b>練 20 題 ›</b></a>`).join('')}</section>`;
+    })()}
     <h2 class="section-title">選擇科目</h2>
     <div class="subjects">${cards}</div>
     ${standalone ? '' : `<a class="card install-tip" href="#/install"><b>📱 加入 iPhone 主畫面</b><span>Safari → 分享 → 加入主畫面，像 App 一樣開啟、可離線刷題。</span></a>`}
@@ -247,6 +256,50 @@ async function renderHome() {
 function offlineBadge() {
   const o = S.offline;
   return `<div class="offline ${o.ready ? 'ok' : 'wait'}" data-testid="offline-status" role="status">${o.ready ? '✓ 離線使用已準備完成' : '⏳ ' + esc(o.detail)}</div>`;
+}
+
+// ---------- 弱點分析 ----------
+const WEAK_MIN = 5; // 章節至少作答幾次才納入分析
+/** 依累計作答統計，回傳各章節表現（正確率由低到高） */
+function chapterPerformance(subjectId) {
+  const subj = subjectOf(subjectId);
+  const agg = new Map();
+  for (const p of subj.parts) for (const ch of p.chapters) agg.set(ch, { chapter: ch, part: p.id, partName: p.name, att: 0, cor: 0, wrong: 0 });
+  for (const st of S.stats.values()) {
+    const q = S.q.get(st.qid);
+    if (!q || q.subject !== subjectId) continue;
+    const a = agg.get(q.chapter); if (!a) continue;
+    a.att += st.attempts || 0; a.cor += st.correct || 0; if (st.inWrong) a.wrong++;
+  }
+  return [...agg.values()].map((a) => ({ ...a, acc: a.att ? Math.round((a.cor / a.att) * 100) : null }));
+}
+function weakChapters(subjectId, n = 3) {
+  return chapterPerformance(subjectId).filter((a) => a.att >= WEAK_MIN).sort((a, b) => (a.acc - b.acc) || (b.wrong - a.wrong)).slice(0, n);
+}
+/** 弱點練習題目：最弱章節中，錯題本 → 未做過 → 正確率低者優先 */
+function weakPracticeQids(subjectId, chapter, n = 20) {
+  const qs = pool(subjectId, { chapter });
+  const score = (q) => { const st = S.stats.get(q.id); if (st?.inWrong) return 0; if (!st?.attempts) return 1; return 2 + st.correct / st.attempts; };
+  return shuffle(qs).sort((a, b) => score(a) - score(b)).slice(0, n).map((q) => q.id);
+}
+async function startWeakPractice(subjectId, chapter) {
+  const subj = subjectOf(subjectId);
+  const ch = chapter || weakChapters(subjectId, 1)[0]?.chapter;
+  if (!ch) return go(`#/subject/${subjectId}`);
+  const qids = weakPracticeQids(subjectId, ch);
+  if (!qids.length) { toast('這個章節目前沒有可練習的題目'); return go(`#/subject/${subjectId}`); }
+  const s = await startPractice(subjectId, 'weak', qids, `${subj.short}｜弱點練習（${ch}）`);
+  location.replace(`#/practice/${s.id}`);
+}
+function weakCardHtml(subjectId) {
+  const weak = weakChapters(subjectId);
+  if (!weak.length) return `<section class="card" data-testid="weak-card"><h2>弱點分析</h2><p class="muted small">任一章節累計作答 ${WEAK_MIN} 次以上後，這裡會列出正確率最低的章節，並推薦練習題目。</p></section>`;
+  return `<section class="card" data-testid="weak-card"><h2>弱點分析</h2>
+    <p class="muted small">依累計作答紀錄，正確率最低的章節（至少作答 ${WEAK_MIN} 次）：</p>
+    <ul class="weak-list">${weak.map((w, i) => `<li><div class="weak-row"><span>${i + 1}. ${esc(w.chapter)} <small class="muted">${esc(w.partName)}</small></span><b class="${w.acc >= 70 ? 'ok' : 'ng'}">${w.acc}%</b></div>
+      <div class="progress thin"><span style="width:${w.acc}%"></span></div>
+      <small class="muted">作答 ${w.att} 次・錯題本 ${w.wrong} 題</small>
+      <a class="btn small" href="#/weak/${subjectId}/${encodeURIComponent(w.chapter)}" data-testid="weak-practice-${i}">練習這章 20 題</a></li>`).join('')}</ul></section>`;
 }
 
 // ---------- 科目頁 ----------
@@ -282,6 +335,7 @@ async function renderSubject(id) {
       <a href="#/wrong/${id}"><b>${c.wrong}</b><small>錯題本</small></a>
       <a href="#/fav/${id}"><b>${c.fav}</b><small>收藏</small></a>
     </div>
+    ${weakCardHtml(id)}
 
     <section class="card">
       <h2>分類練習</h2>
@@ -581,6 +635,22 @@ async function submitSection(s, auto) {
   else await finalizeExam(s);
 }
 
+/** 未合格時顯示距離合格的差距（分數與約需多答對幾題） */
+function passGapHtml(s) {
+  const r = s.result; const subj = subjectOf(s.subject); const rule = subj.exam.pass;
+  if (!r || r.passed !== false || s.kind === 'short') return '';
+  const items = [];
+  if (rule.type === 'single') {
+    const sec = r.sections[0]; const gap = round2(rule.min - sec.score); const per = sec.pointsPer || (sec.fullScore / sec.total);
+    items.push(`距合格還差 <b>${gap}</b> 分，約再答對 <b>${Math.ceil(gap / per)}</b> 題`);
+  } else {
+    const total = round2(r.sections.reduce((a, x) => a + x.score, 0));
+    if (total < rule.total) items.push(`二科合計距 ${rule.total} 分還差 <b>${round2(rule.total - total)}</b> 分`);
+    for (const x of r.sections) if (x.score < rule.eachMin) { const per = x.pointsPer || (x.fullScore / x.total); items.push(`${esc(x.name)}距 ${rule.eachMin} 分還差 <b>${round2(rule.eachMin - x.score)}</b> 分，約再答對 <b>${Math.ceil((rule.eachMin - x.score) / per)}</b> 題`); }
+  }
+  return items.length ? `<p class="notice gap" data-testid="pass-gap">${items.join('；')}。</p>` : '';
+}
+
 function passVerdict(s, secResults) {
   const subj = subjectOf(s.subject);
   if (s.kind === 'short') return { passed: null, text: '短測驗不判定合格，僅供練習參考。' };
@@ -738,7 +808,7 @@ async function renderResult(sid) {
     qids = s.qids.filter((x) => s.answers[x]);
     const correct = qids.filter((x) => s.answers[x].correct).length;
     head = `<div class="score-big"><b data-testid="accuracy">${pct(correct, qids.length)}%</b><small>正確率</small></div>
-      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'fav' ? '收藏' : '分類練習'}</b><small>模式</small></div></div>
+      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'fav' ? '收藏' : s.mode === 'weak' ? '弱點練習' : s.mode === 'search' ? '搜尋結果' : '分類練習'}</b><small>模式</small></div></div>
       ${s.mode === 'wrong' ? `<p class="notice ok">本次移出錯題本 ${qids.filter((x) => s.answers[x].removed).length} 題，仍待重練 ${wrongList(s.subject).length} 題。</p>` : ''}`;
     rows = qids.map((x) => ({ q: S.q.get(x), chosen: s.answers[x].chosen }));
   } else {
@@ -749,6 +819,7 @@ async function renderResult(sid) {
         ${r.passed === true ? '<span class="pass-tag" data-testid="verdict">✓ 合格</span>' : r.passed === false ? '<span class="pass-tag fail" data-testid="verdict">✗ 未合格</span>' : ''}
       </div>
       <p class="small center">${esc(r.passText)}</p>
+      ${passGapHtml(s)}
       <table class="tbl"><thead><tr><th>節次</th><th>答對</th><th>得分</th><th>用時</th></tr></thead><tbody>
       ${r.sections.map((x) => `<tr><td>${esc(x.name)}${x.auto ? '<br><small class="ng">時間到自動交卷</small>' : ''}</td><td>${x.correct}/${x.total}</td><td>${x.score}</td><td>${fmtDur(x.usedSec)}</td></tr>`).join('')}
       </tbody></table>
@@ -765,7 +836,7 @@ async function renderResult(sid) {
     <p class="muted small">${fmtDate(s.createdAt)} 開始・${fmtDate(s.finishedAt)} 完成</p>
     <section class="card result-head">${head}</section>
     <section class="card"><h2>各章節表現</h2><table class="tbl"><thead><tr><th>章節</th><th>答對</th><th>正確率</th></tr></thead><tbody>
-      ${Object.entries(chap).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.c}/${v.t}</td><td class="${pct(v.c, v.t) >= 70 ? 'ok' : 'ng'}">${pct(v.c, v.t)}%</td></tr>`).join('')}</tbody></table></section>
+      ${Object.entries(chap).sort((a, b) => pct(a[1].c, a[1].t) - pct(b[1].c, b[1].t)).map(([k, v]) => `<tr><td>${esc(k)}${pct(v.c, v.t) < 70 ? `<br><a class="small" href="#/weak/${s.subject}/${encodeURIComponent(k)}" data-testid="result-weak">練習這章 ›</a>` : ''}</td><td>${v.c}/${v.t}</td><td class="${pct(v.c, v.t) >= 70 ? 'ok' : 'ng'}">${pct(v.c, v.t)}%</td></tr>`).join('')}</tbody></table></section>
     <section class="card"><h2>作答紀錄與詳解</h2>
       <p class="legend small"><span class="ok">✓ 答對</span>　<span class="ng">✗ 答錯</span>　<span class="muted">○ 未作答</span></p>
       <div class="review">${rows.map((r, i) => {
@@ -868,6 +939,82 @@ async function renderEssay(id) {
     const v = ev.target.value;
     t = setTimeout(async () => { await db.kvSet('essayDraft:' + id, v); const st = document.getElementById('draft-state'); if (st) st.textContent = '已儲存在本機'; }, 400);
   });
+}
+
+// ---------- 題目搜尋 ----------
+function searchText(q) {
+  if (!q._search) {
+    const parts = [q.stem, ...(q.options || []), q.explanation, q.trap, q.chapter, q.official?.period, q.official?.subjectPart,
+      q.official?.originalNo ? `第${q.official.originalNo}題` : '', ...(q.official?.alsoIn || []).map((a) => a.period),
+      ...(q.legalBasis || []).map((b) => b.text), q.currentRule?.note];
+    q._search = normText(parts.filter(Boolean).join(' '));
+  }
+  return q._search;
+}
+/** 關鍵字（空白分隔，需全部符合）＋科目篩選 */
+function searchQuestions(query, subjectId) {
+  const terms = String(query).split(/[\s　]+/).map(normText).filter(Boolean);
+  if (!terms.length) return [];
+  const out = [];
+  for (const q of S.q.values()) {
+    if (q.status === 'pending' || (subjectId && q.subject !== subjectId)) continue;
+    const t = searchText(q);
+    if (terms.every((x) => t.includes(x))) out.push(q);
+  }
+  // 題幹符合者優先
+  const inStem = (q) => terms.every((x) => normText(q.stem).includes(x)) ? 0 : 1;
+  return out.sort((a, b) => inStem(a) - inStem(b) || (a.sourceType + a.id).localeCompare(b.sourceType + b.id, 'zh-Hant', { numeric: true }));
+}
+function highlight(text, query) {
+  let html = esc(text);
+  for (const t of String(query).split(/[\s　]+/).filter(Boolean).sort((a, b) => b.length - a.length)) {
+    const e = esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (e) html = html.replace(new RegExp(e, 'gi'), (m) => `<mark>${m}</mark>`);
+  }
+  return html;
+}
+async function renderSearch(qs) {
+  setTitle('搜尋題目');
+  const params = new URLSearchParams(qs);
+  const query = params.get('q') || ''; const subj = params.get('s') || '';
+  const results = query ? searchQuestions(query, subj) : [];
+  const shown = results.slice(0, 100);
+  // 練習場次以單一科目為單位：未指定科目時，練習第一筆結果所屬科目的符合題目
+  const practiceSubj = subj || results[0]?.subject;
+  const practiceIds = results.filter((q) => q.subject === practiceSubj).slice(0, 200).map((q) => q.id);
+  view().innerHTML = `<h1 class="page-title">搜尋題目</h1>
+    <form id="search-form" class="form card" role="search">
+      <label class="field">關鍵字（可輸入多個，以空白分隔）<input type="search" name="q" value="${esc(query)}" placeholder="例：信託監察人、第64條、復效" data-testid="search-input" enterkeyhint="search"></label>
+      <label class="field">科目<select name="s"><option value="">全部科目</option>${S.catalog.subjects.map((x) => `<option value="${x.id}" ${x.id === subj ? 'selected' : ''}>${esc(x.short)}</option>`).join('')}</select></label>
+      <button class="btn primary" type="submit" data-testid="search-submit">搜尋</button>
+      <p class="muted small">搜尋範圍：題幹、選項、詳解、法規依據、章節、期別與原題號。</p>
+    </form>
+    ${query ? `<p class="small" data-testid="search-count">找到 <b>${results.length}</b> 題${results.length > 100 ? '（顯示前 100 題）' : ''}</p>
+      ${results.length ? `<button class="btn" data-act="practice-all" data-testid="search-practice">練習${!subj && practiceIds.length < results.length ? `「${esc(subjectOf(practiceSubj).short)}」的` : '這'} ${practiceIds.length} 題</button>` : ''}
+      <div class="search-results">${shown.map((q) => `<article class="card search-hit" data-testid="search-hit">
+        ${qHeader(q)}
+        <p>${highlight(q.stem, query)}</p>
+        <p class="small muted">${subjectOf(q.subject)?.icon || ''} ${esc(subjectOf(q.subject)?.short || '')}</p>
+        <button class="btn small" data-act="practice-one" data-id="${esc(q.id)}">練習這題</button>
+      </article>`).join('')}</div>` : ''}`;
+  document.getElementById('search-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const p = new URLSearchParams(); if (fd.get('q')) p.set('q', fd.get('q')); if (fd.get('s')) p.set('s', fd.get('s'));
+    go(`#/search?${p.toString()}`);
+  });
+  view().onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'practice-all') {
+      const s = await startPractice(practiceSubj, 'search', practiceIds, `${subjectOf(practiceSubj).short}｜搜尋「${query}」`);
+      go(`#/practice/${s.id}`);
+    } else if (b.dataset.act === 'practice-one') {
+      const q = S.q.get(b.dataset.id);
+      const s = await startPractice(q.subject, 'search', [q.id], `${subjectOf(q.subject).short}｜搜尋「${query}」`);
+      go(`#/practice/${s.id}`);
+    }
+  };
+  if (!query) document.querySelector('[data-testid="search-input"]').focus();
 }
 
 // ---------- 錯題本與收藏 ----------
@@ -973,6 +1120,15 @@ async function renderBank() {
       ${imported.length ? `<h4>已匯入</h4><ul class="records">${imported.map((b) => `<li><div><b>${esc(b.meta.title)}</b><small>${esc(SOURCE_TYPES[b.meta.sourceType])}・${esc(subjectOf(b.meta.subject)?.short || '')}・${b.questions.length} 題${b.meta.version ? '・' + esc(b.meta.version) : ''}${S.dupHidden[b.id]?.length ? `・<span data-testid="dup-hidden">${S.dupHidden[b.id].length} 題與已收錄題目重複，已自動略過</span>` : ''}</small></div><button class="btn small" data-act="del-bank" data-id="${esc(b.id)}">刪除</button></li>`).join('')}</ul>` : ''}
     </section>
     ${subjBlocks}
+    <section class="card" id="backup"><h2>備份與還原作答紀錄</h2>
+      <p class="small">作答紀錄只存在這台裝置。iOS 在網站長時間未開啟時可能清除資料，建議定期匯出備份檔，存到「檔案」或雲端硬碟；換手機或資料被清除時，可以匯入還原。</p>
+      <p class="small">備份內容：每題統計與錯題本、作答歷史、收藏、進行中的練習與模擬考、應考日期、申論題擬答，以及自行匯入的題庫。${S.lastBackup ? `上次匯出：${esc(fmtDate(S.lastBackup))}` : '尚未匯出過備份。'}</p>
+      <button class="btn primary" data-act="export" data-testid="backup-export">匯出備份檔</button>
+      <form id="restore-form" class="form" style="margin-top:12px">
+        <label class="field">從備份檔還原（與目前紀錄合併，不會覆蓋較新的紀錄）<input type="file" name="file" accept=".json,application/json" data-testid="restore-file"></label>
+        <button class="btn" type="submit" data-testid="restore-submit">還原</button>
+      </form>
+      <div id="restore-log" class="small" data-testid="restore-log"></div></section>
     <section class="card"><h2>資料管理</h2>
       <p class="small">題庫版本 ${esc(S.catalog.dataVersion)}。App 或題庫更新時會提示重新載入，作答紀錄、錯題與收藏都會保留。</p>
       <button class="btn" data-act="reset" data-testid="reset">清除所有作答紀錄</button></section>`;
@@ -998,9 +1154,22 @@ async function renderBank() {
       if (res.ok) setTimeout(() => { if (location.hash === '#/bank') renderBank(); }, 1200);
     } catch (err) { log.innerHTML = `<p class="ng">匯入失敗：${esc(err.message)}</p>`; }
   });
+  document.getElementById('restore-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = new FormData(e.target).get('file');
+    const log = document.getElementById('restore-log');
+    if (!file || !file.size) { log.innerHTML = '<p class="ng">請先選擇備份檔</p>'; return; }
+    try {
+      const n = await restoreBackup(JSON.parse(await file.text()));
+      log.innerHTML = `<p class="ok">已還原：每題統計 ${n.qstats} 題、作答歷史 ${n.attempts} 筆、收藏 ${n.favs} 題、練習與測驗 ${n.sessions} 場、匯入題庫 ${n.banks} 份、申論題擬答 ${n.drafts} 題。</p>`;
+    } catch (err) { log.innerHTML = `<p class="ng">還原失敗：${esc(err.message)}</p>`; }
+  });
   view().onclick = async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
-    if (b.dataset.act === 'del-bank') {
+    if (b.dataset.act === 'export') {
+      await exportBackup(); S.lastBackup = now(); await db.kvSet('lastBackup', S.lastBackup);
+      toast('已匯出備份檔，請存到「檔案」或雲端硬碟');
+    } else if (b.dataset.act === 'del-bank') {
       if (!confirm('確定刪除這份匯入題庫？（作答紀錄會保留，但題目將無法再練習）')) return;
       await db.del('banks', b.dataset.id); await loadState(); renderBank();
     } else if (b.dataset.act === 'reset') {
@@ -1034,6 +1203,65 @@ async function importBank(obj) {
   await loadState();
   const dup = (S.dupHidden[n.bank.id] || []).length;
   return { ok: true, message: `已匯入「${n.bank.title}」${qs.length} 題：可練習 ${qs.length - bad - pending - dup} 題，列為待審 ${bad + pending} 題（待審題不進入練習與模擬考）${dup ? `，另有 ${dup} 題與已收錄題目重複，已自動略過` : ''}。`, details };
+}
+
+// ---------- 作答紀錄備份與還原 ----------
+const BACKUP_FORMAT = 'fin-quiz-backup/v1';
+async function buildBackup() {
+  const [qstats, attempts, favs, sessions, banks, kv] = await Promise.all(['qstats', 'attempts', 'favs', 'sessions', 'banks', 'kv'].map((st) => db.getAll(st)));
+  return {
+    format: BACKUP_FORMAT,
+    exportedAt: new Date().toISOString(),
+    dataVersion: S.catalog.dataVersion,
+    data: {
+      qstats, favs, sessions,
+      attempts: attempts.map(({ aid, ...a }) => a),
+      banks: banks.filter((b) => b.meta?.imported), // 只備份自行匯入的題庫，內建題庫會隨 App 安裝
+      kv: kv.filter((x) => x.key === 'settings' || x.key === 'lastSessionId' || x.key.startsWith('essayDraft:')),
+    },
+  };
+}
+async function exportBackup() {
+  const b = await buildBackup();
+  const blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `金融證照刷題站-備份-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return b;
+}
+/** 還原：與目前資料合併，不覆蓋較新的紀錄 */
+async function restoreBackup(obj) {
+  if (!obj || obj.format !== BACKUP_FORMAT || !obj.data) throw new Error('不是本站的備份檔');
+  const d = obj.data;
+  const ops = []; const n = { qstats: 0, attempts: 0, favs: 0, sessions: 0, banks: 0, drafts: 0 };
+  const cur = {
+    qstats: new Map((await db.getAll('qstats')).map((x) => [x.qid, x])),
+    favs: new Set((await db.getAll('favs')).map((x) => x.qid)),
+    sessions: new Map((await db.getAll('sessions')).map((x) => [x.id, x])),
+    banks: new Set((await db.getAll('banks')).map((x) => x.id)),
+    attempts: new Set((await db.getAll('attempts')).map((a) => `${a.qid}|${a.ts}|${a.sessionId || ''}`)),
+  };
+  for (const st of d.qstats || []) {
+    const c = cur.qstats.get(st.qid);
+    if (!c || (st.attempts || 0) > (c.attempts || 0) || ((st.attempts || 0) === (c.attempts || 0) && (st.lastTs || 0) > (c.lastTs || 0))) { ops.push(['qstats', st]); n.qstats++; }
+  }
+  for (const a of d.attempts || []) { if (!cur.attempts.has(`${a.qid}|${a.ts}|${a.sessionId || ''}`)) { const { aid, ...rest } = a; ops.push(['attempts', rest]); n.attempts++; } }
+  for (const f of d.favs || []) if (!cur.favs.has(f.qid)) { ops.push(['favs', f]); n.favs++; }
+  for (const s of d.sessions || []) { const c = cur.sessions.get(s.id); if (!c || (s.lastActive || s.createdAt || 0) > (c.lastActive || c.createdAt || 0)) { ops.push(['sessions', s]); n.sessions++; } }
+  for (const b of d.banks || []) if (b?.meta?.imported && !cur.banks.has(b.id)) { ops.push(['banks', b]); n.banks++; }
+  for (const k of d.kv || []) {
+    if (k.key === 'settings') {
+      const curSet = (await db.kvGet('settings')) || { examDate: {} };
+      ops.push(['kv', { key: 'settings', value: { ...k.value, ...curSet, examDate: { ...(k.value?.examDate || {}), ...(curSet.examDate || {}) } } }]);
+    } else if (k.key === 'lastSessionId') {
+      if (!(await db.kvGet('lastSessionId'))) ops.push(['kv', k]);
+    } else if (k.key.startsWith('essayDraft:') && k.value && !(await db.kvGet(k.key))) { ops.push(['kv', k]); n.drafts++; }
+  }
+  for (let i = 0; i < ops.length; i += 500) await db.putMany(ops.slice(i, i + 500));
+  await loadState();
+  return n;
 }
 
 // ---------- 加入主畫面 ----------
@@ -1122,4 +1350,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); view().innerHTML = `<section class="card"><h2>無法啟動</h2><p>${esc(e.message)}</p></section>`; });
 
 // 測試用：暴露少量狀態（不影響使用）
-window.__finQuiz = { S, db, isRight };
+window.__finQuiz = { S, db, isRight, buildBackup, restoreBackup };
