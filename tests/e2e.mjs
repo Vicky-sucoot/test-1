@@ -519,6 +519,64 @@ await check('深色模式：題庫頁切換深色、重新開啟保留設定、�
   await page.waitForFunction(() => !document.documentElement.dataset.theme);
 });
 
+await check('每日目標與連續天數：題庫頁設定目標、首頁顯示今日進度與連續達標天數', async () => {
+  await nav('#/bank');
+  await page.waitForSelector('[data-testid="goal-card"]');
+  await page.click('label:has([data-testid="goal-10"])');
+  await page.waitForFunction(() => window.__finQuiz.S.settings.dailyGoal === 10);
+  await page.evaluate(async () => {
+    const { S, db } = window.__finQuiz; const qs = [...S.q.values()].filter((q) => q.subject === 'trust').slice(0, 30); const ops = [];
+    for (let d = 1; d <= 2; d++) for (let i = 0; i < 10; i++) { const q = qs[(d - 1) * 10 + i]; ops.push(['attempts', { qid: q.id, subject: 'trust', ts: Date.now() - d * 864e5, chosen: 0, correct: false, mode: 'normal', sessionId: 'e2e-daily' }]); }
+    await db.putMany(ops);
+  });
+  await page.reload();
+  await nav('#/');
+  await page.waitForSelector('[data-testid="daily-card"]');
+  const txt = await page.textContent('[data-testid="daily-card"]');
+  const today = Number(await page.textContent('[data-testid="daily-count"]'));
+  const streak = Number(await page.textContent('[data-testid="streak"] b'));
+  assert(txt.includes('/ 10 題'), `每日目標未更新：${txt}`);
+  assert(today > 0 && streak === (today >= 10 ? 3 : 2), `連續天數不符：今日 ${today} 題、連續 ${streak} 天`);
+});
+
+await check('考前衝刺：科目頁設定應考日期、倒數與每日建議題數、開始今日衝刺、首頁顯示倒數', async () => {
+  await nav('#/subject/life');
+  await page.waitForSelector('[data-testid="sprint-card"]');
+  const d = new Date(Date.now() + 10 * 864e5); const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await page.fill('[data-testid="sprint-date-life"]', ds);
+  await page.dispatchEvent('[data-testid="sprint-date-life"]', 'change');
+  await page.waitForSelector('[data-testid="sprint-days"]');
+  assert((await page.textContent('[data-testid="sprint-days"]')).includes('10'), '倒數天數應為 10 天');
+  const perDay = Number(await page.textContent('[data-testid="sprint-perday"]'));
+  assert(perDay >= 10, `每日建議題數不合理：${perDay}`);
+  await page.click('[data-testid="start-sprint"]');
+  await page.waitForSelector('article.question');
+  assert((await page.textContent('.practice-top')).includes('考前衝刺'), '未進入考前衝刺練習');
+  await nav('#/');
+  await page.waitForSelector('[data-testid="home-sprint-life"]');
+  assert((await page.textContent('[data-testid="home-sprint-life"]')).includes('還有 10 天'), '首頁未顯示衝刺倒數');
+  await nav('#/subject/life');
+  await page.fill('[data-testid="sprint-date-life"]', '');
+  await page.dispatchEvent('[data-testid="sprint-date-life"]', 'change');
+  await page.waitForFunction(() => !window.__finQuiz.S.settings.examDate.life);
+});
+
+await check('成績趨勢圖：紀錄頁依科目畫出正式模擬考分數與合格線、點選看分數、可切換表格', async () => {
+  await page.evaluate(async () => {
+    const { db } = window.__finQuiz; const day = 864e5;
+    await db.putMany([[52, false], [76, true]].map(([sc, ok], i) => ['sessions', { id: 'e2e-trend-' + i, kind: 'exam', subject: 'ethics', title: '金融常識｜正式模擬考', createdAt: Date.now() - (5 - i) * day, finishedAt: Date.now() - (5 - i) * day, status: 'done', sections: [], result: { sections: [{ name: '金融市場常識與職業道德', score: sc, fullScore: 100 }], passed: ok, correct: sc, total: 100 } }]));
+  });
+  await nav('#/records');
+  await page.waitForSelector('[data-testid="trend-ethics"]');
+  const n = await page.locator('[data-testid="trend-ethics"] .dot').count();
+  assert(n >= 2, `金融常識趨勢點數不足：${n}`);
+  assert((await page.textContent('[data-testid="trend-ethics"] .pass-label')) === '70', '合格線應為 70 分');
+  assert(await page.locator('[data-testid="trend-ethics"] .dot.miss').count() >= 1, '未合格應為空心點');
+  await page.click('[data-testid="trend-ethics"] .hit[data-tip*="76 分"]');
+  assert((await page.textContent('[data-testid="trend-ethics"] .trend-tip')).includes('76 分（合格）'), '點選後未顯示該次分數');
+  assert((await page.textContent('[data-testid="trend-ethics"] table')).includes('未合格'), '表格檢視缺少結果');
+});
+
 await check('考試要點與報名注意事項：首頁入口在選項前、三科切換、內容與官方來源', async () => {
   await nav('#/');
   await page.waitForSelector('[data-testid="guide-entry"]');

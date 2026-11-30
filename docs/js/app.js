@@ -92,6 +92,8 @@ async function loadState() {
   S.stats = new Map((await db.getAll('qstats')).map((x) => [x.qid, x]));
   S.favs = new Map((await db.getAll('favs')).map((x) => [x.qid, x]));
   S.settings = (await db.kvGet('settings')) || { examDate: {} };
+  S.daily = new Map();
+  for (const a of await db.getAll('attempts')) if (a.chosen !== null && a.chosen !== undefined) addDaily(a.subject, 1, a.ts);
   S.lastBackup = await db.kvGet('lastBackup');
 }
 
@@ -164,6 +166,8 @@ async function recordAnswer(q, chosen, mode, sessionId) {
     st.correct++;
     if (mode === 'wrong' && st.inWrong) { st.inWrong = false; st.removedTs = now(); removed = true; scheduleReview(st, 0); }
     else if (mode === 'review' && st.review && !st.inWrong) { scheduleReview(st, st.review.stage + 1); }
+    else if (mode === 'sprint' && st.inWrong) { st.inWrong = false; st.removedTs = now(); removed = true; scheduleReview(st, 0); }
+    else if (mode === 'sprint' && st.review && !st.inWrong && st.review.due <= now()) { scheduleReview(st, st.review.stage + 1); }
   } else {
     st.wrongCount++;
     delete st.review;
@@ -171,6 +175,7 @@ async function recordAnswer(q, chosen, mode, sessionId) {
   }
   S.stats.set(q.id, st);
   await db.putMany([['qstats', st], ['attempts', { qid: q.id, subject: q.subject, ts: now(), chosen, correct, mode, sessionId }]]);
+  addDaily(q.subject, 1);
   return { correct, removed, added };
 }
 
@@ -197,6 +202,7 @@ const routes = [
   [/^#\/essay\/([\w-]+)$/, (m) => renderEssay(m[1])],
   [/^#\/search(?:\?(.*))?$/, (m) => renderSearch(m[1] || '')],
   [/^#\/guide(?:\/(\w+))?$/, (m) => renderGuide(m[1])],
+  [/^#\/sprint\/(\w+)$/, (m) => startSprint(m[1])],
   [/^#\/bank$/, renderBank],
   [/^#\/install$/, renderInstall],
 ];
@@ -264,6 +270,7 @@ async function renderHome() {
     : `<div class="quick-btn disabled"><span class="qb-icon" aria-hidden="true">▶</span><span><b>繼續上次進度</b><small>目前沒有進行中的練習或測驗</small></span></div>`}
       <a class="quick-btn" href="#/wrong" data-testid="wrong-shortcut"><span class="qb-icon" aria-hidden="true">↻</span><span><b>重練錯題</b><small>待重練 <b data-testid="wrong-total">${totalWrong}</b> 題${dueReview ? `<br>今日複習 <b data-testid="home-review">${dueReview}</b> 題` : ''}</small></span></a>
     </div>
+    ${dailyCardHtml()}
     ${(() => {
       const recs = S.catalog.subjects.map((x) => ({ s: x, w: weakChapters(x.id, 1)[0] })).filter((r) => r.w);
       if (!recs.length) return '';
@@ -357,6 +364,7 @@ async function renderSubject(id) {
       <a href="#/fav/${id}"><b>${c.fav}</b><small>收藏</small></a>
     </div>
     ${weakCardHtml(id)}
+    ${sprintCardHtml(id)}
 
     <section class="card">
       <h2>分類練習</h2>
@@ -520,7 +528,7 @@ async function renderPractice(sid) {
   const fav = S.favs.has(q.id);
   const draw = () => {
     view().innerHTML = `
-      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'review' ? '間隔複習・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
+      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'review' ? '間隔複習・' : s.mode === 'sprint' ? '考前衝刺・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
       <div class="progress thin"><span style="width:${pct(s.index + (revealed ? 1 : 0), s.qids.length)}%"></span></div>
       <article class="question card" data-qid="${q.id}">
         ${qHeader(q)}
@@ -706,6 +714,7 @@ async function finalizeExam(s) {
       if (ok) st.correct++; else { st.wrongCount++; delete st.review; if (!st.inWrong) { st.inWrong = true; st.wrongAddedTs = now(); } }
       S.stats.set(qid, st);
       ops.push(['qstats', st], ['attempts', { qid, subject: q.subject, ts: now(), chosen: chosen ?? null, correct: ok, mode: s.kind, sessionId: s.id }]);
+      if (chosen !== null && chosen !== undefined) addDaily(q.subject, 1);
     }
     const used = ((sec.submittedAt || now()) - sec.startedAt) / 1000;
     secResults.push({ id: sec.id, name: sec.name, correct, total: sec.qids.length, score: round2(Math.min(sec.fullScore, correct * sec.pointsPer)), fullScore: sec.fullScore, usedSec: used, auto: sec.auto });
@@ -830,7 +839,7 @@ async function renderResult(sid) {
     qids = s.qids.filter((x) => s.answers[x]);
     const correct = qids.filter((x) => s.answers[x].correct).length;
     head = `<div class="score-big"><b data-testid="accuracy">${pct(correct, qids.length)}%</b><small>正確率</small></div>
-      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'fav' ? '收藏' : s.mode === 'weak' ? '弱點練習' : s.mode === 'search' ? '搜尋結果' : '分類練習'}</b><small>模式</small></div></div>
+      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'sprint' ? '考前衝刺' : s.mode === 'fav' ? '收藏' : s.mode === 'weak' ? '弱點練習' : s.mode === 'search' ? '搜尋結果' : '分類練習'}</b><small>模式</small></div></div>
       ${s.mode === 'wrong' ? `<p class="notice ok">本次移出錯題本 ${qids.filter((x) => s.answers[x].removed).length} 題（已排入 1 天後複習），仍待重練 ${wrongList(s.subject).length} 題。</p>` : ''}
       ${s.mode === 'review' ? `<p class="notice ok" data-testid="review-result">複習答對 ${correct} 題，已排入下一次複習或完成記憶；答錯的題目已加回錯題本。</p>` : ''}`;
     rows = qids.map((x) => ({ q: S.q.get(x), chosen: s.answers[x].chosen }));
@@ -1107,7 +1116,7 @@ async function renderFav(subjectId) {
 async function renderRecords() {
   setTitle('紀錄');
   const all = (await db.getAll('sessions')).sort((a, b) => b.createdAt - a.createdAt);
-  const kindName = (s) => (s.kind === 'practice' ? (s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'fav' ? '收藏練習' : '分類練習') : s.kind === 'short' ? '短測驗' : s.partial ? '單節模擬' : '正式模擬考');
+  const kindName = (s) => (s.kind === 'practice' ? (s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'sprint' ? '考前衝刺' : s.mode === 'fav' ? '收藏練習' : '分類練習') : s.kind === 'short' ? '短測驗' : s.partial ? '單節模擬' : '正式模擬考');
   const summary = (s) => {
     if (s.status !== 'done') return `<span class="tag">進行中</span> ${esc(sessionProgress(s))}`;
     if (s.kind === 'practice') { const a = Object.values(s.answers); return `正確率 ${pct(a.filter((x) => x.correct).length, a.length)}%（${a.filter((x) => x.correct).length}/${a.length}）`; }
@@ -1117,6 +1126,7 @@ async function renderRecords() {
   const statRows = S.catalog.subjects.map((s) => { const c = counts(s.id); return `<tr><td>${esc(s.short)}</td><td>${c.done}/${c.total}</td><td>${c.att ? c.acc + '%' : '—'}</td><td>${c.wrong}</td></tr>`; }).join('');
   view().innerHTML = `<h1 class="page-title">作答紀錄</h1>
     <section class="card"><h2>各科統計</h2><table class="tbl"><thead><tr><th>科目</th><th>已練</th><th>正確率</th><th>錯題</th></tr></thead><tbody>${statRows}</tbody></table></section>
+    ${trendHtml(all)}
     <section class="card"><h2>練習與測驗</h2>
     ${all.length ? `<ul class="records">${all.map((s) => `<li><a href="${s.status === 'done' ? `#/result/${s.id}` : sessionLink(s)}" data-testid="record-item"><b>${esc(s.title)}</b><small>${kindName(s)}・${fmtDate(s.createdAt)}</small><span>${summary(s)}</span></a></li>`).join('')}</ul>` : '<p class="empty">尚無紀錄</p>'}
     </section>`;
@@ -1150,6 +1160,149 @@ function renderGuide(subjectId) {
     <div class="guide-actions"><a class="btn" href="#/">回首頁</a><a class="btn primary" href="#/subject/${sid}">開始練習 ${esc(subj.short)}</a></div>`;
 }
 
+// ---------- 每日目標與連續天數 ----------
+const GOAL_CHOICES = [10, 20, 30, 50, 100];
+function dayKey(t = now()) { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+/** 作答題數依日期（及科目）累計；只計入有作答的題目 */
+function addDaily(subject, n = 1, t = now()) {
+  const k = dayKey(t);
+  S.daily.set(k, (S.daily.get(k) || 0) + n);
+  if (subject) S.daily.set(`${k}|${subject}`, (S.daily.get(`${k}|${subject}`) || 0) + n);
+}
+function dailyGoal() { return S.settings.dailyGoal || 30; }
+function todayCount(subject) { return S.daily.get(subject ? `${dayKey()}|${subject}` : dayKey()) || 0; }
+/** 連續達標天數：今天已達標從今天算起，否則從昨天往回算 */
+function streakDays() {
+  const goal = dailyGoal(); const d = new Date(); d.setHours(12, 0, 0, 0);
+  if ((S.daily.get(dayKey(d.getTime())) || 0) < goal) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while ((S.daily.get(dayKey(d.getTime())) || 0) >= goal) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function dailyCardHtml() {
+  const goal = dailyGoal(); const done = todayCount(); const streak = streakDays();
+  const sprints = S.catalog.subjects.map((x) => ({ x, p: sprintPlan(x.id) })).filter((r) => r.p && r.p.left >= 0);
+  return `<section class="card daily-card" data-testid="daily-card">
+    <div class="daily-row"><span><b>今日目標</b>　<b class="big" data-testid="daily-count">${done}</b> / ${goal} 題</span>
+      <span class="streak" data-testid="streak" title="連續達成每日目標的天數">🔥 連續 <b>${streak}</b> 天</span></div>
+    <div class="progress" role="progressbar" aria-label="今日目標進度" aria-valuenow="${Math.min(100, pct(done, goal))}" aria-valuemin="0" aria-valuemax="100"><span style="width:${Math.min(100, pct(done, goal))}%"></span></div>
+    <p class="small muted">${done >= goal ? '✓ 今天已達標，繼續保持！' : `還差 ${goal - done} 題達成今日目標`}・<a href="#/bank" data-testid="goal-setting">調整目標</a></p>
+    ${sprints.map(({ x, p }) => `<a class="row-link" href="#/sprint/${x.id}" data-testid="home-sprint-${x.id}"><span>📅 ${esc(x.short)}・${p.left === 0 ? '<b>今天考試</b>' : `還有 <b>${p.left}</b> 天`}<small class="muted">　今日建議 ${p.perDay} 題，已練 ${p.todayDone}</small></span><b>衝刺 ›</b></a>`).join('')}
+  </section>`;
+}
+
+// ---------- 考前衝刺 ----------
+function dayDiff(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const exam = new Date(y, m - 1, d); const today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.round((exam - today) / 864e5);
+}
+function sprintPlan(sid) {
+  const date = S.settings.examDate?.[sid];
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const left = dayDiff(date);
+  const qs = pool(sid);
+  const unseen = qs.filter((q) => !(S.stats.get(q.id)?.attempts)).length;
+  const wrong = wrongList(sid).length; const due = reviewList(sid).length;
+  const remaining = unseen + wrong;
+  const perDay = Math.min(150, Math.max(dailyGoal(), Math.ceil(remaining / Math.max(left, 1))));
+  return { date, left, unseen, wrong, due, remaining, perDay, todayDone: todayCount(sid) };
+}
+/** 今日衝刺題目：到期複習 → 錯題 → 最弱章節未練或低正確率 → 其他未練 → 正確率低者 */
+function sprintQids(sid, n) {
+  const out = []; const seen = new Set();
+  const add = (qs) => { for (const q of qs) { if (out.length >= n) return; if (!seen.has(q.id)) { seen.add(q.id); out.push(q.id); } } };
+  add(shuffle(reviewList(sid)));
+  add(shuffle(wrongList(sid)));
+  for (const w of weakChapters(sid, 3)) add(weakPracticeQids(sid, w.chapter, n).map((id) => S.q.get(id)).filter(Boolean));
+  const qs = pool(sid);
+  add(shuffle(qs.filter((q) => !(S.stats.get(q.id)?.attempts))));
+  add(qs.filter((q) => S.stats.get(q.id)?.attempts).sort((a, b) => { const x = S.stats.get(a.id); const y = S.stats.get(b.id); return x.correct / x.attempts - y.correct / y.attempts; }));
+  return out;
+}
+async function startSprint(sid) {
+  const subj = subjectOf(sid); if (!subj) return go('#/');
+  const p = sprintPlan(sid);
+  if (!p) { toast('請先在科目頁設定應考日期'); return go(`#/subject/${sid}`); }
+  const n = Math.min(50, Math.max(10, p.perDay - p.todayDone || 20));
+  const qids = sprintQids(sid, n);
+  if (!qids.length) { toast('目前沒有可練習的題目'); return go(`#/subject/${sid}`); }
+  const ss = await startPractice(sid, 'sprint', qids, `${subj.short}｜考前衝刺`);
+  location.replace(`#/practice/${ss.id}`);
+}
+function sprintCardHtml(id) {
+  const p = sprintPlan(id); const date = S.settings.examDate?.[id] || '';
+  let body;
+  if (!p) body = '<p class="small muted">設定應考日期後，會倒數天數，並依未練題數與錯題算出每天建議題數，安排「今日衝刺」題目（到期複習 → 錯題 → 弱點章節 → 未練題）。</p>';
+  else if (p.left < 0) body = `<p class="small">應考日期 ${esc(p.date)} 已過。考完了嗎？可以清除或改成下一次的應考日期。</p>`;
+  else {
+    const n = Math.min(50, Math.max(10, p.perDay - p.todayDone || 20));
+    body = `<p class="sprint-count" data-testid="sprint-days">${p.left === 0 ? '今天就是考試日，加油！' : `距離考試還有 <b>${p.left}</b> 天`}</p>
+      <ul class="small sprint-facts"><li>尚未練過 ${p.unseen} 題、錯題本 ${p.wrong} 題、今日到期複習 ${p.due} 題</li>
+      <li>建議每天練 <b data-testid="sprint-perday">${p.perDay}</b> 題，今天本科已練 ${p.todayDone} 題</li></ul>
+      <a class="btn primary big" href="#/sprint/${id}" data-testid="start-sprint">開始今日衝刺（${n} 題）</a>
+      ${p.left <= 7 ? `<p class="small">考前一週，建議至少做一次 <a href="#/exam-intro/${id}">正式模擬考</a>，熟悉時間分配。</p>` : ''}`;
+  }
+  return `<section class="card sprint-card" data-testid="sprint-card"><h2>📅 考前衝刺</h2>
+    <label class="field">我的應考日期<input type="date" data-sprint-date="${id}" value="${esc(date)}" data-testid="sprint-date-${id}"></label>
+    ${id === 'ethics' ? '<p class="small muted">金融常識也會依此日期選擇適用的官方題庫版本。</p>' : ''}
+    ${body}</section>`;
+}
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t?.dataset?.sprintDate) {
+    S.settings.examDate = { ...(S.settings.examDate || {}), [t.dataset.sprintDate]: t.value };
+    await db.kvSet('settings', S.settings);
+    toast(t.value ? '已設定應考日期' : '已清除應考日期');
+    route();
+  } else if (t?.name === 'dailyGoal') {
+    S.settings.dailyGoal = Number(t.value);
+    await db.kvSet('settings', S.settings);
+    toast(`每日目標改為 ${t.value} 題`);
+  }
+});
+
+// ---------- 模擬考成績趨勢 ----------
+function examScore(s) { return round2(s.result.sections.reduce((a, r) => a + r.score, 0)); }
+function examFull(s) { return s.result.sections.reduce((a, r) => a + r.fullScore, 0); }
+function passLine(subj) { const p = subj.exam?.pass; return !p ? null : p.type === 'single' ? p.min : p.total; }
+function trendHtml(sessions) {
+  const blocks = S.catalog.subjects.map((subj) => {
+    const list = sessions.filter((x) => x.subject === subj.id && x.kind === 'exam' && !x.partial && x.status === 'done' && x.result).sort((a, b) => (a.finishedAt || a.createdAt) - (b.finishedAt || b.createdAt)).slice(-20);
+    if (!list.length) return '';
+    const full = examFull(list[0]); const pass = passLine(subj);
+    const pts = list.map((x, i) => ({ i, score: examScore(x), passed: x.result.passed, date: fmtDate(x.finishedAt || x.createdAt), id: x.id }));
+    const W = 320; const H = 150; const L = 34; const R = 14; const T = 12; const B = 26;
+    const xAt = (i) => (pts.length === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (pts.length - 1));
+    const yAt = (v) => T + (1 - v / full) * (H - T - B);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${xAt(p.i).toFixed(1)},${yAt(p.score).toFixed(1)}`).join(' ');
+    const last = pts[pts.length - 1];
+    const best = Math.max(...pts.map((p) => p.score));
+    const svg = `<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(subj.short)}正式模擬考分數趨勢，共 ${pts.length} 次，最近一次 ${last.score} 分，合格線 ${pass} 分">
+      ${[0, full / 2, full].map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${yAt(v)}" y2="${yAt(v)}"/><text class="axis" x="${L - 6}" y="${yAt(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+      ${pass != null ? `<line class="pass" x1="${L}" x2="${W - R}" y1="${yAt(pass)}" y2="${yAt(pass)}"/><text class="pass-label" x="${L - 6}" y="${yAt(pass) + 4}" text-anchor="end">${pass}</text>` : ''}
+      <path class="line" d="${line}"/>
+      ${pts.map((p) => `<circle class="dot${p.passed === false ? ' miss' : ''}" cx="${xAt(p.i)}" cy="${yAt(p.score)}" r="4"/><circle class="hit" cx="${xAt(p.i)}" cy="${yAt(p.score)}" r="13" tabindex="0" data-tip="第 ${p.i + 1} 次・${esc(p.date)}：${p.score} 分${p.passed === true ? '（合格）' : p.passed === false ? '（未合格）' : ''}"><title>第 ${p.i + 1} 次 ${esc(p.date)}：${p.score} 分</title></circle>`).join('')}
+      <text class="axis" x="${L}" y="${H - 8}">第 1 次</text><text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">第 ${pts.length} 次</text>
+    </svg>`;
+    return `<div class="trend-block" data-testid="trend-${subj.id}">
+      <h3>${subj.icon} ${esc(subj.short)} <small class="muted">滿分 ${full}・最近 <b>${last.score}</b> 分・最高 ${best} 分</small></h3>
+      ${svg}
+      <p class="small trend-tip" aria-live="polite">${pts.length > 1 ? '點選圓點可看每次分數' : '再做一次模擬考就能看到趨勢'}</p>
+      <details class="small"><summary>以表格檢視</summary><table class="tbl"><thead><tr><th>次</th><th>日期</th><th>分數</th><th>結果</th></tr></thead><tbody>${pts.map((p) => `<tr><td>${p.i + 1}</td><td>${esc(p.date)}</td><td>${p.score}</td><td>${p.passed === true ? '合格' : p.passed === false ? '未合格' : '—'}</td></tr>`).join('')}</tbody></table></details>
+    </div>`;
+  }).join('');
+  return blocks ? `<section class="card" data-testid="trend-card"><h2>正式模擬考成績趨勢</h2><p class="small muted">虛線為合格標準（左側粗體數字；兩節制科目為兩節合計分數）；空心點為未合格。</p>${blocks}</section>` : '';
+}
+document.addEventListener('click', (e) => {
+  const h = e.target.closest?.('.trend .hit'); if (!h) return;
+  const tip = h.closest('.trend-block').querySelector('.trend-tip'); tip.textContent = h.dataset.tip;
+  h.closest('svg').querySelectorAll('.dot').forEach((d) => d.classList.remove('on'));
+  h.previousElementSibling?.classList.add('on');
+});
+document.addEventListener('focusin', (e) => { if (e.target.classList?.contains('hit')) e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+document.addEventListener('mouseover', (e) => { if (e.target.classList?.contains('hit')) e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+
 // ---------- 外觀（深色模式） ----------
 function getTheme() { try { const t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } }
 function applyTheme(t) {
@@ -1181,6 +1334,10 @@ async function renderBank() {
     <section class="card" data-testid="theme-card"><h2>外觀</h2>
       <fieldset class="seg" aria-label="外觀">${[['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, t]) => `<label><input type="radio" name="theme" value="${v}" ${getTheme() === v ? 'checked' : ''} data-testid="theme-${v}"><span>${t}</span></label>`).join('')}</fieldset>
       <p class="small muted">深色模式晚上刷題比較不刺眼；選「跟隨系統」會依手機的深色模式設定自動切換。</p>
+    </section>
+    <section class="card" data-testid="goal-card"><h2>每日目標</h2>
+      <fieldset class="seg" aria-label="每日目標題數">${GOAL_CHOICES.map((n) => `<label><input type="radio" name="dailyGoal" value="${n}" ${dailyGoal() === n ? 'checked' : ''} data-testid="goal-${n}"><span>${n} 題</span></label>`).join('')}</fieldset>
+      <p class="small muted">首頁會顯示今天的作答進度，以及連續達成目標的天數（所有科目、練習與模擬考都算）。</p>
     </section>
     <section class="card"><h2>匯入自己有權使用的題庫</h2>
       <p class="small">匯入的題庫與作答紀錄只存在這台裝置的瀏覽器（IndexedDB），不會上傳；分享網址給別人時，對方只會看到公開站內容。</p>

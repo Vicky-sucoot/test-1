@@ -320,3 +320,31 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; min-height: 40px; border-radius: 99px; border: 1.5px solid var(--gold); background: var(--card); color: var(--text); text-decoration: none; font-size: 14.5px; font-weight: 600; }
 .chip.warn { border-color: var(--warn-line); background: var(--warn-bg); }
 .review-card h2 b { color: var(--gold-text); }
+
+/* 每日目標 */
+.daily-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.daily-row .big { font-size: 22px; color: var(--title); }
+.streak { font-size: 14.5px; color: var(--gold-text); background: var(--gold-soft); padding: 2px 10px; border-radius: 99px; }
+.daily-card .progress { margin: 8px 0 4px; }
+.daily-card p { margin: 4px 0 6px; }
+/* 考前衝刺 */
+.sprint-count { font-size: 17px; margin: 8px 0 4px; }
+.sprint-count b { font-size: 26px; color: var(--title); }
+.sprint-facts { margin: 4px 0 8px; padding-left: 1.2em; }
+/* 成績趨勢圖 */
+.trend-block + .trend-block { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.trend-block h3 { font-size: 16px; margin: 4px 0; color: var(--title); }
+.trend-block h3 small { font-weight: 400; font-size: 13px; }
+.trend { width: 100%; height: auto; display: block; overflow: visible; }
+.trend .grid { stroke: var(--line); stroke-width: 1; }
+.trend .axis { fill: var(--muted); font-size: 11px; }
+.trend .pass { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.trend .pass-label { fill: var(--muted); font-size: 11px; font-weight: 600; }
+.trend .line { fill: none; stroke: var(--link); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend .dot { fill: var(--link); stroke: var(--card); stroke-width: 2; }
+.trend .dot.miss { fill: var(--card); stroke: var(--link); stroke-width: 2; }
+.trend .dot.on { r: 6; }
+.trend .hit { fill: transparent; cursor: pointer; outline: none; }
+.trend-tip { margin: 2px 0 4px; min-height: 1.4em; }
+.daily-card .row-link small { display: block; }
+.daily-card .row-link > b { white-space: nowrap; }
