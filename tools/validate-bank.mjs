@@ -2,7 +2,7 @@
 // 題庫驗證指令
 //   node tools/validate-bank.mjs                 驗證站內題庫（三科原創題、官方題庫與歷屆試題）
 //   node tools/validate-bank.mjs <匯入檔.json>   驗證準備匯入的題庫檔
-// 每科原創題目標數由 docs/data/catalog.json 的 originalTarget 設定（目前 300）。
+// 每科原創題目標數由 docs/data/catalog.json 的 originalTarget 設定（目前 300），科目可用 subjects[].originalTarget 另設（人身保險 500）。
 // 任何錯誤 → 結束碼 1；待審題列出但不計入已完成題數。
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -72,15 +72,16 @@ function checkBundled() {
     const pending = originals.filter((q) => q.status === 'pending');
     const active = originals.filter((q) => q.status !== 'pending');
     const nos = active.map((q) => q.no).sort();
-    const expected = Array.from({ length: TARGET }, (_, i) => PAD(i + 1));
+    const tgt = s.originalTarget || TARGET; // 科目可另設目標數（人身保險 500 題）
+    const expected = Array.from({ length: tgt }, (_, i) => PAD(i + 1));
     const missingAll = expected.filter((n) => !nos.includes(n));
     const missing = missingAll.length > 10 ? [...missingAll.slice(0, 10), `…等 ${missingAll.length} 題`] : missingAll;
     const extra = nos.filter((n) => !expected.includes(n));
     const dupNo = nos.filter((n, i) => nos.indexOf(n) !== i);
-    if (active.length !== TARGET) errors.push(`${s.name}：可使用的原創題應為 ${TARGET} 題，實際 ${active.length} 題`);
-    else ok(`可使用的原創題 ${TARGET} 題`);
+    if (active.length !== tgt) errors.push(`${s.name}：可使用的原創題應為 ${tgt} 題，實際 ${active.length} 題`);
+    else ok(`可使用的原創題 ${tgt} 題`);
     if (missing.length || extra.length || dupNo.length) errors.push(`${s.name}：編號不連續（缺 ${missing.join(',') || '無'}；多 ${extra.join(',') || '無'}；重複 ${dupNo.join(',') || '無'}）`);
-    else ok(`編號 001–${PAD(TARGET)} 連續且不重複`);
+    else ok(`編號 001–${PAD(tgt)} 連續且不重複`);
     if (pending.length) console.log(`  ⚠ 待審 ${pending.length} 題（不計入完成題數、不進入正式練習與模擬考）：${pending.map((q) => q.id).join(', ')}`);
     // 章節分布
     for (const p of s.parts) {
