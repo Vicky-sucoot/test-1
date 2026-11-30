@@ -85,6 +85,30 @@ await check('分類練習：依練習區、來源、章節篩選題數正確', a
   assert(await page.textContent('#avail') === '558', '官方公開題庫金融市場常識應為 558 題');
 });
 
+await check('內建信託官方歷屆試題：第61–63期依期別、科目篩選，保留原題號，多重給分題兩個選項都算對', async () => {
+  await nav('#/subject/trust');
+  await page.waitForSelector('select[name=period]');
+  await page.selectOption('select[name=source]', 'official_past');
+  for (const p of ['第61期', '第62期', '第63期']) {
+    await page.selectOption('select[name=period]', p);
+    assert(await page.textContent('#avail') === '130', `${p} 應為 130 題`);
+  }
+  await page.check('input[name=part][value=law]', { force: true });
+  assert(await page.textContent('#avail') === '50', '第63期信託法規應為 50 題');
+  await page.selectOption('select[name=count]', '10');
+  await page.click('[data-testid="start-practice"]');
+  await page.waitForSelector('article.question');
+  const tags = await page.textContent('.q-tags');
+  assert(tags.includes('官方歷屆試題') && /第63期 第\d+題/.test(tags), `期別與原題號標示缺漏：${tags}`);
+  await answer(true); // 答對，避免影響後續錯題流程的計數
+  await page.click('[data-testid="submit"]');
+  await page.waitForSelector('[data-testid="explain"]');
+  const ex = await page.textContent('[data-testid="explain"]');
+  assert(ex.includes('編寫解析') && ex.includes('官方出處') && ex.includes('信託法規'), '詳解、官方出處或科目缺漏');
+  const multi = await page.evaluate(() => { const { S, isRight } = window.__finQuiz; const q = S.q.get('TRU-P63-P-68'); return q && [0, 1, 2, 3].map((i) => isRight(q, i)).join(','); });
+  assert(multi === 'true,false,false,true', `多重給分判定不符（第63期實務第68題應 A、D 皆對）：${multi}`);
+});
+
 let firstWrongQid = null;
 await check('手動換題：送出後留在原題顯示詳解，最後一題按鈕為「查看練習結果」', async () => {
   await nav('#/subject/ethics');
@@ -266,12 +290,12 @@ await check('匯入官方歷屆試題（範例檔）：來源與期別篩選、�
   await page.goto(BASE + '#/subject/trust');
   await page.waitForSelector('select[name=period]');
   await page.selectOption('select[name=source]', 'official_past');
-  await page.selectOption('select[name=period]', '第63期');
+  await page.selectOption('select[name=period]', '範例期別');
   assert(await page.textContent('#avail') === '2', '期別篩選題數應為 2');
   await page.click('[data-testid="start-practice"]');
   await page.waitForSelector('article.question');
   const tags = await page.textContent('.q-tags');
-  assert(tags.includes('官方歷屆試題') && tags.includes('第63期'), '來源或期別標示缺漏');
+  assert(tags.includes('官方歷屆試題') && tags.includes('範例期別'), '來源或期別標示缺漏');
   await page.goto(BASE + '#/exam-intro/trust');
   await page.waitForSelector('[data-testid="start-mock"]');
   assert((await page.textContent('main')).includes('共 2 題'), '待審與法規修訂題應被排除（2 題）');

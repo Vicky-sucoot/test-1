@@ -6,7 +6,7 @@
 - 信託業業務人員信託業務專業測驗（一般測驗）
 - 人身保險業務員資格測驗
 
-內建三科各 300 題原創模擬題（共 900 題），以及證基會「金融市場常識與職業道德」官方題庫 1,174 題（116年版 Part I 558 題、113年版 Part II 616 題，皆附編寫解析），每題附白話詳解與易誤選說明；涉及法規的題目附條文連結與查核日期。官方題的收錄狀況見 [OFFICIAL_SOURCES.md](OFFICIAL_SOURCES.md)。
+內建三科各 300 題原創模擬題（共 900 題）、證基會「金融市場常識與職業道德」官方題庫 1,174 題（116年版 Part I 558 題、113年版 Part II 616 題），以及台灣金融研訓院信託業務專業測驗第61–63期官方歷屆試題 390 題（每期信託法規 50 題＋信託實務 80 題）。每題附白話詳解（官方題的詳解標示「編寫解析」，原創題另附易誤選說明）；涉及法規的題目附條文連結與查核日期。官方題的收錄狀況見 [OFFICIAL_SOURCES.md](OFFICIAL_SOURCES.md)。
 
 ## 功能
 
@@ -47,7 +47,11 @@ npm start
 | `docs/data/catalog.json` | 科目、章節、考試規則、官方來源與版本 |
 | `docs/samples/import-sample.json`、`.csv` | 匯入格式範例 |
 
-官方題庫來源在 `bank-src/official/`（PDF 解析結果與每題解析 TSV），由 `tools/build-official.mjs` 產生 `docs/data/banks/ethics-sfi*.json`。
+官方題來源在 `bank-src/official/`（PDF 解析結果與每題解析 TSV），由 `tools/build-official.mjs` 產生 `docs/data/banks/ethics-sfi*.json` 與 `trust-tabf*.json`：
+
+- 證基會題庫：`tools/parse-sfi-pdf.py` 解析 PDF，解析檔 `sfi*.tsv`（題號、章節代碼、編寫解析）。
+- 信託歷屆試題：`tools/parse-tabf-pdf.py` 解析官方試題與答案 PDF，解析檔 `trust/p<期>-<law|practice>.tsv`（題號、章節代碼、法規依據、編寫解析）。官方公布兩個選項皆給分的題目，以 `acceptAnswers` 記錄，選任一個都算答對。
+- 法規名稱與全國法規資料庫連結的對照在 `tools/law-refs.mjs`，原創題與官方題共用。
 
 修改原稿後，用下面的指令重建題庫並更新 Service Worker 快取清單：
 
@@ -69,6 +73,7 @@ npm run validate
 - 有法規依據的題目附查核日期。
 - 題幹高度相似的重複題會提出提醒。
 - 標為 `"status": "pending"` 的待審題另外列出，不計入 300 題。
+- 官方題：每題附詳解、官方網址與原題號；原題號依科目（信託法規、信託實務）分別檢查是否連續；歷屆試題須有期別與科目。
 
 驗證準備匯入的檔案：
 
@@ -100,6 +105,7 @@ node tools/validate-bank.mjs my-bank.csv ethics official_bank
 - `sourceType`：`official_bank`（官方公開題庫）、`official_past`（官方歷屆試題）或 `original`（原創模擬題）。
 - `part`：ethics 為 `market`／`ethics`；trust 與 life 為 `law`／`practice`。
 - `answer`：可填字母或 1 起算的數字。
+- `acceptAnswers`（選用）：官方公布多個選項皆給分時填入，例如 `["A", "D"]`。
 - 有 `currentRule` 的題目，會同時顯示當期官方答案與現行規定，並排除於現行模擬考。
 
 官方公開題庫可以在 `bank` 加上 `version`、`effectiveFrom`、`effectiveTo`，App 會依使用者設定的應考日期選擇適用版本。
@@ -110,7 +116,7 @@ node tools/validate-bank.mjs my-bank.csv ethics official_bank
 npm test
 ```
 
-以 Playwright（Chromium，iPhone 13 尺寸）跑 12 項端對端驗收，涵蓋：首次載入、篩選、手動換題、錯題流程、三科正式模擬考（含信託與人身保險兩節制、到期自動交卷、配分與合格規則）、短測驗、匯入、離線冷啟動後的刷題、續考、交卷與紀錄，以及 App 更新提示與紀錄保留。
+以 Playwright（Chromium，iPhone 13 尺寸）跑 13 項端對端驗收，涵蓋：首次載入、篩選、內建信託歷屆試題（期別、科目、原題號、多重給分）、手動換題、錯題流程、三科正式模擬考（含信託與人身保險兩節制、到期自動交卷、配分與合格規則）、短測驗、匯入、離線冷啟動後的刷題、續考、交卷與紀錄，以及 App 更新提示與紀錄保留。
 
 對已部署的網址測試：
 

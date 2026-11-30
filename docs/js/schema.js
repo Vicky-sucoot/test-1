@@ -45,6 +45,10 @@ export function validateQuestion(q, ctx = {}) {
     if (q.sourceType === 'original' && q.options.length !== 4) e('原創題應為4個選項');
   }
   if (!Number.isInteger(q.answer) || !Array.isArray(q.options) || q.answer < 0 || q.answer >= q.options.length) e('正解未對應任何選項');
+  if (q.acceptAnswers !== undefined) {
+    const ok = Array.isArray(q.acceptAnswers) && q.acceptAnswers.length > 1 && q.acceptAnswers.every((a) => Number.isInteger(a) && a >= 0 && a < (q.options || []).length) && q.acceptAnswers.includes(q.answer);
+    if (!ok) e('acceptAnswers（多重給分）應為包含正解的選項索引陣列');
+  }
   if (!SOURCE_TYPES[q.sourceType]) e(`來源類型不正確：${q.sourceType}`);
   if (ctx.subject) {
     if (q.subject !== ctx.subject.id) e(`科目不符：${q.subject}`);
@@ -169,6 +173,7 @@ export function normalizeImport(obj, catalog) {
       q.no = String(raw.no || '').padStart(3, '0');
     }
     if (raw.legalBasis) q.legalBasis = (Array.isArray(raw.legalBasis) ? raw.legalBasis : String(raw.legalBasis).split('；')).map((t) => (typeof t === 'string' ? { text: t } : t));
+    if (Array.isArray(raw.acceptAnswers) && raw.acceptAnswers.length > 1) q.acceptAnswers = raw.acceptAnswers.map((a) => normalizeAnswer(a, options.length));
     if (raw.checkedDate) q.checkedDate = raw.checkedDate;
     if (raw.currentRule) q.currentRule = raw.currentRule;
     if (raw.excludeFromMock || raw.currentRule) q.excludeFromMock = true;

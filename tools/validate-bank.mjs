@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 題庫驗證指令
-//   node tools/validate-bank.mjs                 驗證站內題庫（三科原創題各 100 題等）
+//   node tools/validate-bank.mjs                 驗證站內題庫（三科原創題、官方題庫與歷屆試題）
 //   node tools/validate-bank.mjs <匯入檔.json>   驗證準備匯入的題庫檔
 // 每科原創題目標數由 docs/data/catalog.json 的 originalTarget 設定（目前 300）。
 // 任何錯誤 → 結束碼 1；待審題列出但不計入已完成題數。
@@ -37,12 +37,24 @@ function checkBundled() {
       // 官方題庫：檢查官方欄位、答案與詳解覆蓋率；不列入原創題數
       const act = qs.filter((q) => q.status !== 'pending');
       const noExp = act.filter((q) => !q.explanation);
-      const nos = qs.map((q) => Number(q.official?.originalNo));
-      const gaps = Array.from({ length: Math.max(...nos) }, (_, i) => i + 1).filter((n) => !nos.includes(n));
-      console.log(`  · ${data.bank.title}：${qs.length} 題（版本：${data.bank.version}${data.bank.effectiveFrom ? `，${data.bank.effectiveFrom} 起適用` : ''}）`);
-      if (gaps.length) warnings.push(`${b.file}：原題號不連續，缺 ${gaps.slice(0, 20).join(',')}`);
-      else ok(`原題號 1–${Math.max(...nos)} 連續`);
+      console.log(`  · ${data.bank.title}：${qs.length} 題（${b.sourceType === 'official_past' ? '期別' : '版本'}：${data.bank.version}${data.bank.effectiveFrom ? `，${data.bank.effectiveFrom} 起適用` : ''}）`);
+      // 原題號依科目（part）分別檢查是否連續（歷屆試題兩節各自從 1 起編）
+      for (const p of s.parts) {
+        const nos = qs.filter((q) => q.part === p.id).map((q) => Number(q.official?.originalNo));
+        if (!nos.length) continue;
+        const gaps = Array.from({ length: Math.max(...nos) }, (_, i) => i + 1).filter((n) => !nos.includes(n));
+        const dup = nos.filter((n, i) => nos.indexOf(n) !== i);
+        if (gaps.length || dup.length) errors.push(`${b.file} ${p.name}：原題號不連續或重複（缺 ${gaps.slice(0, 20).join(',') || '無'}；重複 ${dup.join(',') || '無'}）`);
+        else ok(`${p.name} 原題號 1–${Math.max(...nos)} 連續`);
+      }
+      if (b.sourceType === 'official_past' && !qs.every((q) => q.official?.period && q.official?.subjectPart)) errors.push(`${b.file}：歷屆試題缺少期別或科目`);
       if (noExp.length) errors.push(`${b.file}：${noExp.length} 題缺少詳解`); else ok('每題皆附編寫解析');
+      const multi = qs.filter((q) => q.acceptAnswers);
+      if (multi.length) console.log(`  · 官方公布多重給分 ${multi.length} 題：${multi.map((q) => q.id).join(', ')}`);
+      const ruled = qs.filter((q) => q.currentRule);
+      if (ruled.length) console.log(`  · 法規修訂、排除於現行模擬考 ${ruled.length} 題：${ruled.map((q) => q.id).join(', ')}`);
+      const legal = qs.filter((q) => q.legalBasis && q.legalBasis.length).length;
+      if (legal) console.log(`  · 附法規依據與查核日期：${legal} 題`);
       for (const p of s.parts) {
         const inPart = act.filter((q) => q.part === p.id);
         if (inPart.length) console.log(`  · ${p.name} ${inPart.length} 題：${p.chapters.map((c) => `${c} ${inPart.filter((q) => q.chapter === c).length}`).join('、')}`);

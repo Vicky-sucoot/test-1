@@ -1,7 +1,7 @@
 {
   "format": "fin-quiz-catalog/v1",
   "appName": "金融證照刷題站",
-  "dataVersion": "2026.11.27-3",
+  "dataVersion": "2026.11.30-1",
   "checkedDate": "2026-11-27",
   "subjects": [
     {
@@ -187,7 +187,7 @@
           "url": "https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=463"
         }
       ],
-      "officialStatus": "公開站未內建官方歷屆試題：台灣金融研訓院歷屆試題頁僅提供近三期（第61–63期）供參考，頁面未載明可公開重製或轉載的授權條件，試題 PDF 位於另一網域（service.tabf.org.tw），本次無法下載核對。請由官方連結下載後，於「題庫」頁匯入，保留期別與原題號。",
+      "officialStatus": "已內建台灣金融研訓院公布之第61–63期官方歷屆試題（信託法規50題＋信託實務80題，共390題），題目、選項與答案依官方 PDF 收錄，每題保留期別、科目與原題號並附編寫解析。網站未載明轉載授權條件，依使用者指示收錄；其他期別可由「題庫」頁匯入。",
       "officialLinks": [
         {
           "title": "台灣金融研訓院歷屆試題",
@@ -323,6 +323,27 @@
       "file": "data/banks/ethics-sfi113-ethics.json",
       "sourceType": "official_bank",
       "title": "證基會題庫 Part II 職業道德（113年版檔案）"
+    },
+    {
+      "id": "trust-tabf61",
+      "subject": "trust",
+      "file": "data/banks/trust-tabf61.json",
+      "sourceType": "official_past",
+      "title": "信託業務專業測驗 第61期 歷屆試題"
+    },
+    {
+      "id": "trust-tabf62",
+      "subject": "trust",
+      "file": "data/banks/trust-tabf62.json",
+      "sourceType": "official_past",
+      "title": "信託業務專業測驗 第62期 歷屆試題"
+    },
+    {
+      "id": "trust-tabf63",
+      "subject": "trust",
+      "file": "data/banks/trust-tabf63.json",
+      "sourceType": "official_past",
+      "title": "信託業務專業測驗 第63期 歷屆試題"
     }
   ],
   "originalTarget": 300

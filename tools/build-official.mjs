@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lawRefs } from './law-refs.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SFI_URL = 'https://webline.sfi.org.tw/T/ethics/download.asp';
@@ -63,4 +64,83 @@ for (const b of BANKS) {
   };
   writeFileSync(join(root, 'docs/data/banks', `${b.id}.json`), JSON.stringify(bank) + '\n');
   console.log(`${b.id}: ${questions.length} 題`);
+}
+
+// ── 信託業務專業測驗官方歷屆試題（台灣金融研訓院公布之第61–63期）──
+// 來源：bank-src/official/trust/p<期>-questions.json（tools/parse-tabf-pdf.py 解析官方 PDF：題號、題幹、選項、官方答案）
+//       bank-src/official/trust/p<期>-<law|practice>.tsv（題號、章節代碼、法規依據、編寫解析）
+const TRUST_CH = {
+  信: '信託法', 業: '信託業法', 細: '信託業法施行細則', 稅: '信託相關稅制', 規: '相關行政規章與函令',
+  金: '金錢信託', 不: '不動產信託', 有: '有價證券信託', 證: '金融資產證券化', 保: '保管銀行業務', 他: '其他相關信託實務',
+};
+const TRUST_CHECKED = '2026-11-30';
+const TRUST_PERIODS = [
+  { period: '第61期', key: '61', phid: 430, pdf: '644262' },
+  { period: '第62期', key: '62', phid: 457, pdf: '666078' },
+  { period: '第63期', key: '63', phid: 463, pdf: '695007' },
+];
+const PARTS = [{ id: 'law', code: 'L', name: '信託法規', pdfNo: 1 }, { id: 'practice', code: 'P', name: '信託實務', pdfNo: 2 }];
+const TRUST_DIR = join(root, 'bank-src/official/trust');
+
+for (const p of TRUST_PERIODS) {
+  const src = JSON.parse(readFileSync(join(TRUST_DIR, `p${p.key}-questions.json`), 'utf8'));
+  const pageUrl = `https://www.tabf.org.tw/LicenseHistoryExam.aspx?PHID=${p.phid}`;
+  const questions = [];
+  for (const part of PARTS) {
+    const exp = new Map();
+    for (const line of readFileSync(join(TRUST_DIR, `p${p.key}-${part.id}.tsv`), 'utf8').split('\n')) {
+      if (!line.trim() || line.startsWith('#')) continue;
+      const [no, code, basis, text] = line.split('\t');
+      if (!TRUST_CH[code]) throw new Error(`${p.period}${part.name} 第${no}題章節代碼不正確：${code}`);
+      if (!text) throw new Error(`${p.period}${part.name} 第${no}題缺少解析`);
+      exp.set(Number(no), { chapter: TRUST_CH[code], basis: basis === '-' ? '' : basis, text });
+    }
+    for (const q of src[part.id]) {
+      const e = exp.get(q.no);
+      if (!e) throw new Error(`${p.period}${part.name} 第${q.no}題缺少解析`);
+      const accepted = q.answer.split('、').map((x) => Number(x) - 1);
+      const item = {
+        id: `TRU-P${p.key}-${part.code}-${String(q.no).padStart(2, '0')}`,
+        subject: 'trust',
+        part: part.id,
+        chapter: e.chapter,
+        sourceType: 'official_past',
+        stem: q.stem,
+        options: q.options,
+        answer: accepted[0],
+        explanation: e.text,
+        explanationLabel: '編寫解析',
+        official: {
+          url: pageUrl,
+          pdf: `https://service.tabf.org.tw/BEExam/Doc/ExamHistoryEdit/${p.pdf}-${part.pdfNo}.pdf`,
+          answerPdf: `https://service.tabf.org.tw/BEExam/Doc/ExamHistoryEdit/${p.pdf}-3.pdf`,
+          version: p.period,
+          period: p.period,
+          subjectPart: part.name,
+          originalNo: String(q.no),
+          officialAnswer: accepted[0],
+        },
+        status: 'active',
+      };
+      if (accepted.length > 1) {
+        // 官方答案公布兩個選項皆給分（試題疑義更正）：兩者皆判為答對
+        item.acceptAnswers = accepted;
+        item.official.officialAnswerText = accepted.map((i) => `(${'ABCD'[i]})`).join('或');
+      }
+      if (e.basis) { item.legalBasis = lawRefs(e.basis); item.checkedDate = TRUST_CHECKED; }
+      questions.push(item);
+    }
+  }
+  const id = `trust-tabf${p.key}`;
+  const bank = {
+    format: 'fin-quiz-bank/v1',
+    bank: {
+      id, subject: 'trust', sourceType: 'official_past', title: `信託業務專業測驗 ${p.period} 歷屆試題`,
+      version: p.period, period: p.period, sourceUrl: pageUrl, checkedDate: TRUST_CHECKED,
+      note: '題目、選項與答案依台灣金融研訓院歷屆試題 PDF 收錄；詳解為本站編寫解析，正解以官方公布答案為準。',
+    },
+    questions,
+  };
+  writeFileSync(join(root, 'docs/data/banks', `${id}.json`), JSON.stringify(bank) + '\n');
+  console.log(`${id}: ${questions.length} 題（多重給分 ${questions.filter((q) => q.acceptAnswers).length} 題）`);
 }

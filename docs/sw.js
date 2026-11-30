@@ -1,6 +1,6 @@
 /* 金融證照刷題站 Service Worker：預先快取全部 App 檔案與題庫，離線冷啟動 */
 // <precache> 由 tools/gen-sw-manifest.mjs 產生，請勿手改
-const VERSION = '129cf05c19bd';
+const VERSION = '47a67b6755e3';
 const PRECACHE = [
   "./",
   "css/app.css",
@@ -9,6 +9,9 @@ const PRECACHE = [
   "data/banks/ethics-sfi116-market.json",
   "data/banks/life-original.json",
   "data/banks/trust-original.json",
+  "data/banks/trust-tabf61.json",
+  "data/banks/trust-tabf62.json",
+  "data/banks/trust-tabf63.json",
   "data/catalog.json",
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",

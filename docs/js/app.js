@@ -126,7 +126,7 @@ function wrongList(subjectId, chapter) {
 // ---------- 作答記錄 ----------
 /** 記錄一次作答並更新錯題狀態。回傳 { removed, added } */
 async function recordAnswer(q, chosen, mode, sessionId) {
-  const correct = chosen === q.answer;
+  const correct = isRight(q, chosen);
   const st = S.stats.get(q.id) || { qid: q.id, subject: q.subject, part: q.part, chapter: q.chapter, attempts: 0, correct: 0, wrongCount: 0, inWrong: false };
   st.attempts++; st.lastTs = now(); st.lastCorrect = correct;
   let removed = false; let added = false;
@@ -359,7 +359,8 @@ function officialMetaHtml(q) {
     ${o.period ? `<li>期別：${esc(o.period)}${o.subjectPart ? `・${esc(o.subjectPart)}` : ''}</li>` : ''}
     ${o.version ? `<li>版本：${esc(o.version)}</li>` : ''}
     <li>原題號：${esc(o.originalNo)}</li>
-    ${o.url ? `<li><a href="${esc(o.url)}" target="_blank" rel="noopener">官方網址</a></li>` : ''}</ul></div>`;
+    ${o.officialAnswerText ? `<li>官方公布答案：${esc(o.officialAnswerText)}（皆給分）</li>` : ''}
+    ${o.url ? `<li><a href="${esc(o.url)}" target="_blank" rel="noopener">官方網址</a>${o.pdf ? `・<a href="${esc(o.pdf)}" target="_blank" rel="noopener">試題 PDF</a>` : ''}${o.answerPdf ? `・<a href="${esc(o.answerPdf)}" target="_blank" rel="noopener">答案 PDF</a>` : ''}</li>` : ''}</ul></div>`;
 }
 function currentRuleHtml(q) {
   if (!q.currentRule) return '';
@@ -372,11 +373,14 @@ function currentRuleHtml(q) {
     <small>官方依據：${esc(c.basis)}・查核日期：${esc(c.checkedDate)}</small>
     <small>此題僅供歷屆期別查閱，已排除於現行模擬考抽題範圍。</small></div>`;
 }
+// 正解判定：官方公布多個選項皆給分（acceptAnswers）時，選任一個都算答對
+function isRight(q, chosen) { return chosen !== undefined && chosen !== null && (Array.isArray(q.acceptAnswers) ? q.acceptAnswers.includes(chosen) : chosen === q.answer); }
+function answerText(q) { return (Array.isArray(q.acceptAnswers) ? q.acceptAnswers : [q.answer]).map((i) => `(${LETTERS[i]})`).join(' 或 '); }
 function explainHtml(q, chosen) {
   const label = q.explanationLabel || (q.sourceType === 'original' ? '編寫解析' : '');
-  const correct = chosen === q.answer;
+  const correct = isRight(q, chosen);
   return `<div class="explain" data-testid="explain">
-    <p class="verdict ${chosen === undefined || chosen === null ? 'skip' : correct ? 'ok' : 'ng'}">${chosen === undefined || chosen === null ? '○ 未作答' : correct ? '✓ 答對了' : '✗ 答錯了'}　正解：<b>(${LETTERS[q.answer]})</b></p>
+    <p class="verdict ${chosen === undefined || chosen === null ? 'skip' : correct ? 'ok' : 'ng'}">${chosen === undefined || chosen === null ? '○ 未作答' : correct ? '✓ 答對了' : '✗ 答錯了'}　正解：<b>${answerText(q)}</b>${q.acceptAnswers ? '<small class="muted">（官方公布皆給分）</small>' : ''}</p>
     ${q.explanation ? `<h4>詳解 ${label ? `<span class="label">${esc(label)}</span>` : ''}</h4><p>${esc(q.explanation)}</p>` : '<p class="muted">此題未提供詳解。</p>'}
     ${q.trap ? `<h4>最容易誤選</h4><p>${esc(q.trap)}</p>` : ''}
     ${currentRuleHtml(q)}${legalHtml(q)}${officialMetaHtml(q)}
@@ -386,7 +390,7 @@ function optionsHtml(q, { chosen, revealed, name }) {
   return `<div class="options" role="radiogroup" aria-label="選項">${q.options.map((o, i) => {
     let cls = ''; let mark = '';
     if (revealed) {
-      if (i === q.answer) { cls = 'correct'; mark = '<span class="mark">✓ 正解</span>'; }
+      if (q.acceptAnswers ? q.acceptAnswers.includes(i) : i === q.answer) { cls = 'correct'; mark = '<span class="mark">✓ 正解</span>'; }
       else if (i === chosen) { cls = 'wrong'; mark = '<span class="mark">✗ 你的答案</span>'; }
     } else if (i === chosen) cls = 'selected';
     return `<button type="button" class="opt ${cls}" data-act="${name}" data-i="${i}" role="radio" aria-checked="${i === chosen}" ${revealed ? 'disabled' : ''}><span class="opt-l">${LETTERS[i]}</span><span class="opt-t">${esc(o)}</span>${mark}</button>`;
@@ -576,7 +580,7 @@ async function finalizeExam(s) {
     for (const qid of sec.qids) {
       const q = S.q.get(qid); if (!q) continue;
       const chosen = s.answers[qid];
-      const ok = chosen === q.answer;
+      const ok = isRight(q, chosen);
       if (ok) correct++;
       const st = S.stats.get(qid) || { qid, subject: q.subject, part: q.part, chapter: q.chapter, attempts: 0, correct: 0, wrongCount: 0, inWrong: false };
       st.attempts++; st.lastTs = now(); st.lastCorrect = ok;
@@ -727,7 +731,7 @@ async function renderResult(sid) {
   }
   rows = rows.filter((r) => r.q);
   const chap = {};
-  for (const r of rows) { const k = r.q.chapter; chap[k] = chap[k] || { c: 0, t: 0 }; chap[k].t++; if (r.chosen === r.q.answer) chap[k].c++; }
+  for (const r of rows) { const k = r.q.chapter; chap[k] = chap[k] || { c: 0, t: 0 }; chap[k].t++; if (isRight(r.q, r.chosen)) chap[k].c++; }
   view().innerHTML = `
     <div class="crumb"><a href="#/">首頁</a> › <a href="#/records">紀錄</a> › 成績</div>
     <h1 class="page-title">${esc(s.title)}</h1>
@@ -738,7 +742,7 @@ async function renderResult(sid) {
     <section class="card"><h2>作答紀錄與詳解</h2>
       <p class="legend small"><span class="ok">✓ 答對</span>　<span class="ng">✗ 答錯</span>　<span class="muted">○ 未作答</span></p>
       <div class="review">${rows.map((r, i) => {
-    const st = r.chosen === undefined || r.chosen === null ? 'skip' : r.chosen === r.q.answer ? 'ok' : 'ng';
+    const st = r.chosen === undefined || r.chosen === null ? 'skip' : isRight(r.q, r.chosen) ? 'ok' : 'ng';
     return `<details class="rv ${st}" data-testid="review-item"><summary><span class="rv-mark">${st === 'ok' ? '✓ 答對' : st === 'ng' ? '✗ 答錯' : '○ 未作答'}</span><span class="rv-t">${i + 1}. ${esc(r.q.stem)}</span></summary>
       ${qHeader(r.q)}${optionsHtml(r.q, { chosen: r.chosen, revealed: true, name: 'none' })}${explainHtml(r.q, r.chosen)}</details>`;
   }).join('')}</div></section>
@@ -995,4 +999,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); view().innerHTML = `<section class="card"><h2>無法啟動</h2><p>${esc(e.message)}</p></section>`; });
 
 // 測試用：暴露少量狀態（不影響使用）
-window.__finQuiz = { S, db };
+window.__finQuiz = { S, db, isRight };
