@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateQuestion, findNearDuplicates, normalizeImport, csvToImport, questionKey } from '../docs/js/schema.js';
+import { validateQuestion, findNearDuplicates, normalizeImport, csvToImport, questionKey, normText } from '../docs/js/schema.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalog = JSON.parse(readFileSync(join(root, 'docs/data/catalog.json'), 'utf8'));
@@ -136,8 +136,36 @@ function checkImportFile(path) {
   console.log(`  待審 ${pending} 題、排除於現行模擬考 ${excluded} 題`);
 }
 
+// 速記表：每列的搜尋關鍵字至少要找到一題相關題目（與 App 搜尋相同的比對方式）
+function checkCheatsheets() {
+  if (!catalog.cheatsheets) return;
+  const cs = JSON.parse(readFileSync(join(root, 'docs', catalog.cheatsheets), 'utf8'));
+  const texts = {};
+  for (const b of catalog.banks) {
+    for (const q of JSON.parse(readFileSync(join(root, 'docs', b.file), 'utf8')).questions) {
+      if (q.status === 'pending') continue;
+      const parts = [q.stem, ...(q.options || []), q.explanation, q.trap, q.chapter, q.official?.period, q.official?.subjectPart, ...(q.legalBasis || []).map((x) => x.text), q.currentRule?.note];
+      (texts[q.subject] ||= []).push(normText(parts.filter(Boolean).join(' ')));
+    }
+  }
+  console.log('\n【速記表】');
+  const ids = new Set();
+  for (const [sid, sheet] of Object.entries(cs.subjects)) {
+    let n = 0;
+    for (const row of sheet.groups.flatMap((g) => g.rows)) {
+      n++;
+      if (ids.has(row.id)) errors.push(`速記表 ID 重複：${row.id}`); ids.add(row.id);
+      for (const k of ['front', 'value', 'q']) if (!row[k]) errors.push(`速記表 ${row.id} 缺少 ${k}`);
+      const terms = String(row.q).split(/[\s　]+/).map(normText).filter(Boolean);
+      const hit = (texts[sid] || []).filter((t) => terms.every((x) => t.includes(x))).length;
+      if (!hit) errors.push(`速記表 ${row.id}「${row.q}」在 ${sid} 找不到相關題目`);
+    }
+    ok(`${sheet.title}：${n} 列，皆有相關題目`);
+  }
+}
+
 const file = process.argv[2];
-if (file) checkImportFile(file); else checkBundled();
+if (file) checkImportFile(file); else { checkBundled(); checkCheatsheets(); }
 if (warnings.length) { console.log(`\n提醒 ${warnings.length} 項：`); warnings.forEach((m) => console.log(`  ⚠ ${m}`)); }
 if (errors.length) {
   console.log(`\n✗ 驗證失敗，錯誤 ${errors.length} 項：`);

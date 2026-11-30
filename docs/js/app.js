@@ -92,6 +92,7 @@ async function loadState() {
   S.stats = new Map((await db.getAll('qstats')).map((x) => [x.qid, x]));
   S.favs = new Map((await db.getAll('favs')).map((x) => [x.qid, x]));
   S.settings = (await db.kvGet('settings')) || { examDate: {} };
+  S.flash = (await db.kvGet('flash')) || {};
   S.daily = new Map();
   for (const a of await db.getAll('attempts')) if (a.chosen !== null && a.chosen !== undefined) addDaily(a.subject, 1, a.ts);
   S.lastBackup = await db.kvGet('lastBackup');
@@ -203,6 +204,8 @@ const routes = [
   [/^#\/search(?:\?(.*))?$/, (m) => renderSearch(m[1] || '')],
   [/^#\/guide(?:\/(\w+))?$/, (m) => renderGuide(m[1])],
   [/^#\/sprint\/(\w+)$/, (m) => startSprint(m[1])],
+  [/^#\/cheat\/(\w+)$/, (m) => renderCheat(m[1])],
+  [/^#\/flash\/(\w+)$/, (m) => renderFlash(m[1])],
   [/^#\/bank$/, renderBank],
   [/^#\/install$/, renderInstall],
 ];
@@ -263,6 +266,7 @@ async function renderHome() {
     <nav class="home-chips" aria-label="常用功能">
       <a class="chip" href="#/guide" data-testid="guide-entry"><span aria-hidden="true">📋</span>考試要點・報名注意</a>
       ${needBackup ? `<a class="chip warn" href="#/bank" data-testid="backup-tip" title="${S.lastBackup ? `上次備份 ${esc(fmtDate(S.lastBackup))}` : '尚未備份過'}"><span aria-hidden="true">💾</span>建議備份紀錄</a>` : ''}
+      ${(() => { const due = S.catalog.subjects.map((x) => ({ x, n: flashDue(x.id).filter((r) => S.flash[r.id]).length })).filter((d) => d.n); return due.length ? `<a class="chip" href="#/flash/${due[0].x.id}" data-testid="flash-chip"><span aria-hidden="true">🃏</span>閃卡複習 ${due.reduce((a, d) => a + d.n, 0)} 張</a>` : ''; })()}
       ${standalone ? '' : `<a class="chip" href="#/install" data-testid="install-chip"><span aria-hidden="true">📱</span>加入主畫面</a>`}
     </nav>
     <div class="quick">
@@ -327,7 +331,8 @@ function weakCardHtml(subjectId) {
     <ul class="weak-list">${weak.map((w, i) => `<li><div class="weak-row"><span>${i + 1}. ${esc(w.chapter)} <small class="muted">${esc(w.partName)}</small></span><b class="${w.acc >= 70 ? 'ok' : 'ng'}">${w.acc}%</b></div>
       <div class="progress thin"><span style="width:${w.acc}%"></span></div>
       <small class="muted">作答 ${w.att} 次・錯題本 ${w.wrong} 題</small>
-      <a class="btn small" href="#/weak/${subjectId}/${encodeURIComponent(w.chapter)}" data-testid="weak-practice-${i}">練習這章 20 題</a></li>`).join('')}</ul></section>`;
+      <a class="btn small" href="#/weak/${subjectId}/${encodeURIComponent(w.chapter)}" data-testid="weak-practice-${i}">練習這章 20 題</a></li>`).join('')}</ul>
+    ${(() => { const r = reasonStats(subjectId); return r.tagged ? `<p class="small" data-testid="weak-reason">主要錯因：<b>${WRONG_REASONS[r.top]}</b>（${r.c[r.top]} 題）。${esc(reasonAdvice(r.top))} <a href="#/wrong/${subjectId}">看錯題原因 ›</a></p>` : ''; })()}</section>`;
 }
 
 // ---------- 科目頁 ----------
@@ -345,6 +350,7 @@ async function renderSubject(id) {
   const subj = subjectOf(id);
   if (!subj) return go('#/');
   if (!S.essays || !S.essays.length) await loadEssays();
+  await loadCheats();
   setTitle(subj.name);
   const c = counts(id);
   const periods = periodsOf(id);
@@ -365,6 +371,7 @@ async function renderSubject(id) {
     </div>
     ${weakCardHtml(id)}
     ${sprintCardHtml(id)}
+    ${cheatCardHtml(id)}
 
     <section class="card">
       <h2>分類練習</h2>
@@ -492,6 +499,7 @@ function explainHtml(q, chosen) {
   const correct = isRight(q, chosen);
   return `<div class="explain" data-testid="explain">
     <p class="verdict ${chosen === undefined || chosen === null ? 'skip' : correct ? 'ok' : 'ng'}">${chosen === undefined || chosen === null ? '○ 未作答' : correct ? '✓ 答對了' : '✗ 答錯了'}　正解：<b>${answerText(q)}</b>${q.acceptAnswers ? '<small class="muted">（官方公布皆給分）</small>' : ''}</p>
+    ${chosen !== undefined && chosen !== null && !correct ? reasonChipsHtml(q) : ''}
     ${q.explanation ? `<h4>詳解 ${label ? `<span class="label">${esc(label)}</span>` : ''}</h4><p>${esc(q.explanation)}</p>` : '<p class="muted">此題未提供詳解。</p>'}
     ${q.trap ? `<h4>最容易誤選</h4><p>${esc(q.trap)}</p>` : ''}
     ${currentRuleHtml(q)}${legalHtml(q)}${officialMetaHtml(q)}
@@ -1081,8 +1089,12 @@ async function renderWrong(subjectId) {
     ${reviewList(subjectId).length ? `<button class="btn big" data-act="review" data-testid="review-subject">🔁 今日間隔複習 ${reviewList(subjectId).length} 題</button>` : ''}
     ${list.length ? `<p>待重練 <b data-testid="wrong-subject-count">${list.length}</b> 題</p>
       <button class="btn primary big" data-act="all" data-testid="retrain-all">重練本科全部錯題</button>
+      ${(() => { const r = reasonStats(subjectId); return `<section class="card" data-testid="reason-card"><h2>錯題原因</h2>
+        ${r.tagged ? `<p class="small">已標記 ${r.tagged} / ${r.total} 題，最多的是 <b data-testid="reason-top">${WRONG_REASONS[r.top]}</b>：${esc(reasonAdvice(r.top))}</p>
+        ${Object.entries(WRONG_REASONS).filter(([k]) => r.c[k]).map(([k, v]) => `<button class="row-link btn-row" data-act="reason" data-r="${k}" data-testid="reason-filter-${k}"><span>${v}</span><b>${r.c[k]} 題 ›</b></button>`).join('')}`
+        : '<p class="small muted">答錯時在詳解上方點選原因（觀念不懂、記錯數字、看錯題目、粗心），這裡會統計並可依原因重練。</p>'}</section>`; })()}
       <section class="card"><h2>依章節重練</h2>${[...chapters, ...extra].map((x) => `<button class="row-link btn-row" data-act="chap" data-c="${esc(x.c)}"><span>${x.p ? esc(x.p.name) + '・' : ''}${esc(x.c)}</span><b>${x.n} 題 ›</b></button>`).join('')}</section>
-      <section class="card"><h2>錯題清單</h2><ul class="wrong-list">${list.map((q) => `<li><span class="tag">${esc(q.chapter)}</span> ${esc(q.stem)}<small class="muted">累計答錯 ${S.stats.get(q.id).wrongCount} 次</small></li>`).join('')}</ul></section>`
+      <section class="card"><h2>錯題清單</h2><ul class="wrong-list">${list.map((q) => `<li><span class="tag">${esc(q.chapter)}</span>${S.stats.get(q.id).wrongReason ? ` <span class="tag flag">${WRONG_REASONS[S.stats.get(q.id).wrongReason]}</span>` : ''} ${esc(q.stem)}<small class="muted">累計答錯 ${S.stats.get(q.id).wrongCount} 次</small></li>`).join('')}</ul></section>`
     : '<section class="card center"><p class="empty" data-testid="no-wrong">目前沒有待重練的錯題</p></section>'}`;
   view().onclick = async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -1090,8 +1102,8 @@ async function renderWrong(subjectId) {
       const rs = await startPractice(subjectId, 'review', shuffle(reviewList(subjectId)).map((q) => q.id), `${subj.short}｜間隔複習`);
       go(`#/practice/${rs.id}`); return;
     }
-    const qs = b.dataset.act === 'chap' ? list.filter((q) => q.chapter === b.dataset.c) : list;
-    const s = await startPractice(subjectId, 'wrong', shuffle(qs).map((q) => q.id), `${subj.short}｜錯題重練${b.dataset.act === 'chap' ? `（${b.dataset.c}）` : ''}`);
+    const qs = b.dataset.act === 'chap' ? list.filter((q) => q.chapter === b.dataset.c) : b.dataset.act === 'reason' ? list.filter((q) => S.stats.get(q.id)?.wrongReason === b.dataset.r) : list;
+    const s = await startPractice(subjectId, 'wrong', shuffle(qs).map((q) => q.id), `${subj.short}｜錯題重練${b.dataset.act === 'chap' ? `（${b.dataset.c}）` : b.dataset.act === 'reason' ? `（${WRONG_REASONS[b.dataset.r]}）` : ''}`);
     go(`#/practice/${s.id}`);
   };
 }
@@ -1303,6 +1315,134 @@ document.addEventListener('click', (e) => {
 document.addEventListener('focusin', (e) => { if (e.target.classList?.contains('hit')) e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 document.addEventListener('mouseover', (e) => { if (e.target.classList?.contains('hit')) e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 
+// ---------- 數字與期限速記表 ----------
+async function loadCheats() {
+  if (S.cheats) return S.cheats;
+  try {
+    const r = await fetch(S.catalog.cheatsheets); if (!r.ok) throw new Error(r.status);
+    S.cheats = (await r.json()).subjects || {};
+    await db.kvSet('cheatsheets', S.cheats);
+  } catch (e) { console.warn('速記表載入失敗，改用本機副本', e); S.cheats = (await db.kvGet('cheatsheets')) || {}; }
+  return S.cheats;
+}
+function cheatRows(sid) { return (S.cheats?.[sid]?.groups || []).flatMap((g) => g.rows); }
+function cheatCardHtml(id) {
+  const rows = cheatRows(id); if (!rows.length) return '';
+  const due = flashDue(id).length;
+  return `<section class="card" data-testid="cheat-entry-card"><h2>🔢 數字與期限速記</h2>
+    <p class="muted small">本科最常考的期限、金額與比率 ${rows.length} 項整理成表，每項可直接練相關題目；也能做成閃卡，用間隔複習記牢。</p>
+    <div class="btn-pair"><a class="btn" href="#/cheat/${id}" data-testid="cheat-entry">看速記表</a><a class="btn primary" href="#/flash/${id}" data-testid="flash-entry">🃏 閃卡${due ? `（${due} 張待複習）` : ''}</a></div>
+  </section>`;
+}
+async function renderCheat(sid) {
+  const subj = subjectOf(sid); if (!subj) return go('#/');
+  await loadCheats();
+  const sheet = S.cheats[sid];
+  setTitle('數字與期限速記');
+  if (!sheet) { view().innerHTML = '<section class="card"><p>此科目尚無速記表。</p><a class="btn" href="#/">回首頁</a></section>'; return; }
+  const rec = (id) => S.flash[id];
+  view().innerHTML = `<div class="crumb"><a href="#/">首頁</a> › <a href="#/subject/${sid}">${esc(subj.short)}</a> › 速記表</div>
+    <h1 class="page-title">${subj.icon} ${esc(sheet.title)}</h1>
+    <a class="btn primary big" href="#/flash/${sid}" data-testid="cheat-flash">🃏 用閃卡背這張表（${flashDue(sid).length} 張待複習）</a>
+    ${sheet.groups.map((g) => `<section class="card cheat-group"><h2>${esc(g.name)}</h2>
+      <dl class="cheat">${g.rows.map((r) => `<div class="cheat-row" data-testid="cheat-row">
+        <dt>${esc(r.front)}</dt>
+        <dd><b class="cheat-val">${esc(r.value)}</b>${rec(r.id)?.stage >= 3 ? ' <span class="tag" title="閃卡已連續記得 3 次以上">已記牢</span>' : ''}
+          ${r.detail ? `<span class="cheat-detail">${esc(r.detail)}</span>` : ''}
+          <span class="cheat-links">${(r.legal || []).map((l) => (l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>` : esc(l.text))).join('、')}
+          <a href="#/search?q=${encodeURIComponent(r.q)}&s=${sid}" data-testid="cheat-related">練相關題目 ›</a></span></dd>
+      </div>`).join('')}</dl></section>`).join('')}
+    <p class="small muted">數字依 2026-11-30 現行條文整理；法規修正時以最新規定為準。</p>`;
+}
+
+// ---------- 閃卡（間隔複習） ----------
+const FLASH_DAYS = [1, 3, 7, 14, 30];
+async function saveFlash() { await db.kvSet('flash', S.flash); }
+function flashDue(sid) { const t = now(); return cheatRows(sid).filter((r) => !S.flash[r.id] || S.flash[r.id].due <= t); }
+async function renderFlash(sid) {
+  const subj = subjectOf(sid); if (!subj) return go('#/');
+  await loadCheats();
+  setTitle('閃卡');
+  const rows = cheatRows(sid);
+  if (!rows.length) { view().innerHTML = '<section class="card"><p>此科目尚無閃卡。</p><a class="btn" href="#/">回首頁</a></section>'; return; }
+  // 本輪佇列：已到期的舊卡優先，再加新卡；一輪最多 30 張
+  const due = flashDue(sid);
+  const queue = [...shuffle(due.filter((r) => S.flash[r.id])), ...shuffle(due.filter((r) => !S.flash[r.id]))].slice(0, 30);
+  const st = { sid, queue, i: 0, flipped: false, ok: 0, again: 0, total: queue.length };
+  const draw = () => {
+    if (st.i >= st.queue.length) {
+      const next = rows.map((r) => S.flash[r.id]?.due).filter((x) => x && x > now()).sort((a, b) => a - b)[0];
+      view().innerHTML = `<div class="crumb"><a href="#/subject/${sid}">${esc(subj.short)}</a> › 閃卡</div>
+        <section class="card center" data-testid="flash-done"><h2>${st.total ? '本輪完成 🎉' : '目前沒有要複習的閃卡'}</h2>
+        ${st.total ? `<p>記得 <b>${st.ok}</b> 次、不記得 <b>${st.again}</b> 次。不記得的卡片已在本輪重複出現，並從第 1 天重新排程。</p>` : ''}
+        <p class="small muted">${next ? `下一張到期：${esc(fmtDate(next))}` : ''}</p>
+        <div class="btn-pair"><a class="btn" href="#/cheat/${sid}">看速記表</a><a class="btn primary" href="#/subject/${sid}">回科目</a></div></section>`;
+      return;
+    }
+    const r = st.queue[st.i]; const rec = S.flash[r.id];
+    view().innerHTML = `<div class="crumb"><a href="#/subject/${sid}">${esc(subj.short)}</a> › 閃卡</div>
+      <div class="practice-top"><span>🃏 ${esc(subj.short)}・閃卡</span><span>第 <b data-testid="flash-index">${st.i + 1}</b> / ${st.queue.length} 張</span></div>
+      <div class="flash ${st.flipped ? 'flipped' : ''}" data-testid="flash-card" tabindex="0" role="button" aria-label="${st.flipped ? '答案' : '點一下翻面'}">
+        <p class="flash-tag">${rec ? `複習・已連續記得 ${rec.stage} 次` : '新卡'}</p>
+        <p class="flash-front">${esc(r.front)}</p>
+        ${st.flipped ? `<div class="flash-back" data-testid="flash-back"><b class="cheat-val">${esc(r.value)}</b>${r.detail ? `<p class="small">${esc(r.detail)}</p>` : ''}${r.law ? `<p class="small muted">${esc(r.law)}</p>` : ''}</div>` : '<p class="flash-hint">點卡片翻面，看答案</p>'}
+      </div>
+      ${st.flipped ? `<div class="flash-actions"><button class="btn big" data-act="again" data-testid="flash-again">😕 不記得</button><button class="btn primary big" data-act="ok" data-testid="flash-ok">🙂 記得</button></div>
+        <p class="small muted center">也可以左右滑動：← 不記得、記得 →</p>` : `<button class="btn primary big" data-act="flip" data-testid="flash-flip">翻面</button>`}`;
+  };
+  const answer = async (remembered) => {
+    const r = st.queue[st.i]; const rec = S.flash[r.id] || { stage: 0, lapses: 0 };
+    if (remembered) {
+      const stage = rec.stage + 1;
+      S.flash[r.id] = { ...rec, stage, due: now() + FLASH_DAYS[Math.min(stage - 1, FLASH_DAYS.length - 1)] * 864e5, last: now() };
+      st.ok++;
+    } else {
+      S.flash[r.id] = { ...rec, stage: 0, lapses: (rec.lapses || 0) + 1, due: now(), last: now() };
+      st.again++;
+      st.queue.push(r); // 本輪稍後再出現
+    }
+    await saveFlash();
+    st.i++; st.flipped = false; draw();
+  };
+  view().onclick = (e) => {
+    const b = e.target.closest('[data-act]');
+    if (b) { if (b.dataset.act === 'flip') { st.flipped = true; draw(); } else answer(b.dataset.act === 'ok'); return; }
+    if (e.target.closest('[data-testid="flash-card"]') && !st.flipped) { st.flipped = true; draw(); }
+  };
+  let x0 = null;
+  view().onpointerdown = (e) => { if (e.target.closest('.flash')) x0 = e.clientX; };
+  view().onpointerup = (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (st.flipped && Math.abs(dx) > 60) answer(dx > 0); };
+  draw();
+}
+
+// ---------- 錯題原因 ----------
+const WRONG_REASONS = { concept: '觀念不懂', number: '記錯數字', misread: '看錯題目', careless: '粗心' };
+function reasonChipsHtml(q) {
+  const st = S.stats.get(q.id);
+  if (!st || !st.inWrong) return '';
+  return `<div class="reason" data-testid="reason-chips"><span class="small muted">這題錯在哪裡？</span>
+    ${Object.entries(WRONG_REASONS).map(([k, v]) => `<button type="button" class="chip-btn${st.wrongReason === k ? ' on' : ''}" data-reason="${k}" data-qid="${esc(q.id)}" aria-pressed="${st.wrongReason === k}">${v}</button>`).join('')}</div>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-reason]'); if (!b) return;
+  const st = S.stats.get(b.dataset.qid); if (!st) return;
+  const k = b.dataset.reason;
+  if (st.wrongReason === k) delete st.wrongReason; else { st.wrongReason = k; st.reasonCounts = { ...(st.reasonCounts || {}), [k]: (st.reasonCounts?.[k] || 0) + 1 }; }
+  await db.put('qstats', st);
+  b.parentElement.querySelectorAll('[data-reason]').forEach((x) => { const on = st.wrongReason === x.dataset.reason; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  if (st.wrongReason) toast(`已標記：${WRONG_REASONS[k]}`);
+});
+/** 本科錯題原因分布（只計目前錯題本中已標記者） */
+function reasonStats(sid) {
+  const list = wrongList(sid); const c = {};
+  for (const q of list) { const r = S.stats.get(q.id)?.wrongReason; if (r) c[r] = (c[r] || 0) + 1; }
+  const tagged = Object.values(c).reduce((a, b) => a + b, 0);
+  return { c, tagged, total: list.length, top: Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] };
+}
+function reasonAdvice(k) {
+  return { concept: '回到章節詳解與教材觀念，再做同章節練習。', number: '用「數字與期限速記」與閃卡加強記憶。', misread: '作答時圈出「不」「錯誤」「何者非」等否定字眼。', careless: '送出前再看一次選項，模擬考時留時間檢查。' }[k] || '';
+}
+
 // ---------- 外觀（深色模式） ----------
 function getTheme() { try { const t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } }
 function applyTheme(t) {
@@ -1453,7 +1593,7 @@ async function buildBackup() {
       qstats, favs, sessions,
       attempts: attempts.map(({ aid, ...a }) => a),
       banks: banks.filter((b) => b.meta?.imported), // 只備份自行匯入的題庫，內建題庫會隨 App 安裝
-      kv: kv.filter((x) => x.key === 'settings' || x.key === 'lastSessionId' || x.key.startsWith('essayDraft:')),
+      kv: kv.filter((x) => x.key === 'settings' || x.key === 'lastSessionId' || x.key === 'flash' || x.key.startsWith('essayDraft:')),
     },
   };
 }
@@ -1491,6 +1631,11 @@ async function restoreBackup(obj) {
     if (k.key === 'settings') {
       const curSet = (await db.kvGet('settings')) || { examDate: {} };
       ops.push(['kv', { key: 'settings', value: { ...k.value, ...curSet, examDate: { ...(k.value?.examDate || {}), ...(curSet.examDate || {}) } } }]);
+    } else if (k.key === 'flash') {
+      // 閃卡進度：同一張卡保留較新的紀錄
+      const cur = (await db.kvGet('flash')) || {}; const merged = { ...cur };
+      for (const [id, r] of Object.entries(k.value || {})) if (!cur[id] || (r.last || 0) > (cur[id].last || 0)) merged[id] = r;
+      ops.push(['kv', { key: 'flash', value: merged }]);
     } else if (k.key === 'lastSessionId') {
       if (!(await db.kvGet('lastSessionId'))) ops.push(['kv', k]);
     } else if (k.key.startsWith('essayDraft:') && k.value && !(await db.kvGet(k.key))) { ops.push(['kv', k]); n.drafts++; }
@@ -1576,6 +1721,7 @@ async function boot() {
   await loadState();
   if (!S.banks.length) throw new Error('尚未下載題庫，請連線後重新開啟。');
   await loadEssays();
+  await loadCheats();
   if (updated) toast(`題庫已更新至 ${S.catalog.dataVersion}，作答紀錄已保留`, 4000);
   await sweepExpired();
   window.addEventListener('hashchange', route);

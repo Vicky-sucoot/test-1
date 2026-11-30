@@ -303,3 +303,11 @@ for (const { id, ex, period, questions, merged } of moexBanks) {
   writeFileSync(join(root, 'docs/data/essays.json'), JSON.stringify({ format: 'fin-quiz-essays/v1', notes, essays }) + '\n');
   console.log(`essays: ${essays.length} 題申論題`);
 }
+
+// ── 數字與期限速記表：bank-src/cheatsheets.json → docs/data/cheatsheets.json（法規依據轉為全國法規資料庫連結）──
+{
+  const src = JSON.parse(readFileSync(join(root, 'bank-src/cheatsheets.json'), 'utf8'));
+  for (const sheet of Object.values(src.subjects)) for (const g of sheet.groups) for (const r of g.rows) r.legal = r.law ? lawRefs(r.law) : [];
+  writeFileSync(join(root, 'docs/data/cheatsheets.json'), JSON.stringify(src) + '\n');
+  console.log(`cheatsheets: ${Object.values(src.subjects).reduce((a, s) => a + s.groups.reduce((b, g) => b + g.rows.length, 0), 0)} 列速記表`);
+}

@@ -577,6 +577,61 @@ await check('成績趨勢圖：紀錄頁依科目畫出正式模擬考分數與�
   assert((await page.textContent('[data-testid="trend-ethics"] table')).includes('未合格'), '表格檢視缺少結果');
 });
 
+await check('數字與期限速記表：科目頁進入、分組列出、法規連結與「練相關題目」搜尋有結果', async () => {
+  await nav('#/subject/trust');
+  await page.waitForSelector('[data-testid="cheat-entry"]');
+  await page.click('[data-testid="cheat-entry"]');
+  await page.waitForSelector('[data-testid="cheat-row"]');
+  const n = await page.locator('[data-testid="cheat-row"]').count();
+  assert(n >= 15, `信託速記表列數不足：${n}`);
+  assert(await page.locator('.cheat-links a[href*="law.moj.gov.tw"]').count() >= 10, '速記表缺少法規連結');
+  await page.click('[data-testid="cheat-related"] >> nth=0');
+  await page.waitForFunction(() => location.hash.startsWith('#/search'));
+  await page.waitForSelector('[data-testid="search-count"]');
+  const cnt = Number((await page.textContent('[data-testid="search-count"]')).match(/\d+/)[0]);
+  assert(cnt > 0, '練相關題目沒有搜尋結果');
+});
+
+await check('閃卡：翻面、記得排入 1 天後、不記得本輪重出並從頭排程、重新開啟保留進度', async () => {
+  await nav('#/flash/ethics');
+  await page.waitForSelector('[data-testid="flash-card"]');
+  const total0 = Number((await page.textContent('.practice-top')).match(/\/\s*(\d+)/)[1]);
+  await page.click('[data-testid="flash-flip"]');
+  await page.waitForSelector('[data-testid="flash-back"]');
+  await page.click('[data-testid="flash-ok"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="flash-index"]')?.textContent === '2');
+  const rec = await page.evaluate(() => Object.values(window.__finQuiz.S.flash).find((r) => r.stage === 1));
+  assert(rec && Math.abs(rec.due - Date.now() - 864e5) < 6e5, `記得後應排入 1 天後：${JSON.stringify(rec)}`);
+  await page.click('[data-testid="flash-card"]');
+  await page.click('[data-testid="flash-again"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="flash-index"]')?.textContent === '3');
+  const total1 = Number((await page.textContent('.practice-top')).match(/\/\s*(\d+)/)[1]);
+  assert(total1 === total0 + 1, `不記得的卡片應在本輪再出現：${total0} → ${total1}`);
+  await page.reload();
+  const saved = await page.evaluate(async () => Object.keys((await window.__finQuiz.db.kvGet('flash')) || {}).length);
+  assert(saved >= 2, '閃卡進度未保存');
+});
+
+await check('錯題原因：答錯時標記原因、錯題本統計與依原因重練、弱點分析顯示主要錯因', async () => {
+  await nav('#/subject/life');
+  await page.waitForSelector('[data-testid="start-practice"]');
+  await page.click('[data-testid="start-practice"]');
+  await page.waitForSelector('article.question');
+  const qid = await answer(false);
+  await page.click('[data-testid="submit"]');
+  await page.waitForSelector('[data-testid="reason-chips"]');
+  await page.click('[data-reason="number"]');
+  await page.waitForFunction((id) => window.__finQuiz.S.stats.get(id).wrongReason === 'number', qid);
+  await nav('#/wrong/life');
+  await page.waitForSelector('[data-testid="reason-top"]');
+  assert((await page.textContent('[data-testid="reason-top"]')) === '記錯數字', '錯題原因統計不符');
+  await page.click('[data-testid="reason-filter-number"]');
+  await page.waitForSelector('article.question');
+  assert((await curQid()) === qid, '依原因重練的題目不符');
+  const st = await page.evaluate((id) => window.__finQuiz.S.stats.get(id), qid);
+  assert(st.reasonCounts?.number === 1, '原因次數未累計');
+});
+
 await check('考試要點與報名注意事項：首頁入口在選項前、三科切換、內容與官方來源', async () => {
   await nav('#/');
   await page.waitForSelector('[data-testid="guide-entry"]');
