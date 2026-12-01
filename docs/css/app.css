@@ -28,6 +28,7 @@
   --track: #ebe6da;
   --bar: #13294b;
   --radius: 14px;
+  --fs: 1;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   color-scheme: light;
@@ -57,7 +58,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: 17px/1.65 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font: calc(17px * var(--fs))/1.65 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   padding-bottom: calc(68px + var(--safe-b));
 }
 a { color: var(--link); }
@@ -153,7 +154,7 @@ h1, h2, h3, h4 { line-height: 1.35; }
 .b-orig { background: var(--chip-2); color: var(--link); }
 .b-bank { background: var(--gold-soft); color: var(--gold-text); }
 .b-past { background: var(--past-bg); color: var(--past-text); }
-.stem { font-size: 18px; margin: 4px 0 12px; font-weight: 500; }
+.stem { font-size: calc(18px * var(--fs)); margin: 4px 0 12px; font-weight: 500; }
 .options { display: grid; gap: 10px; }
 .opt { display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%; min-height: 54px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font: inherit; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; position: relative; }
 .opt-l { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--chip); color: var(--title); }
@@ -169,7 +170,7 @@ h1, h2, h3, h4 { line-height: 1.35; }
 .opt.correct .mark { color: var(--ok); }
 .opt.wrong .mark { color: var(--ng); }
 .explain { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
-.explain h4 { margin: 10px 0 2px; font-size: 15.5px; }
+.explain h4 { margin: 10px 0 2px; font-size: calc(15.5px * var(--fs)); }
 .explain p { margin: 4px 0; }
 .label { font-size: 12px; background: var(--gold-soft); color: var(--gold-text); padding: 1px 7px; border-radius: 6px; margin-left: 6px; font-weight: 600; }
 .verdict { font-weight: 700; padding: 8px 12px; border-radius: 10px; }
@@ -257,7 +258,7 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .tabbar a.on { color: var(--gold); font-weight: 700; }
 .update-banner { display: block; width: 100%; border: 0; background: var(--gold); color: #1b1608; font: inherit; font-weight: 700; padding: 12px 16px; cursor: pointer; }
 .update-banner[hidden] { display: none; }
-.toast { position: fixed; left: 50%; bottom: calc(84px + var(--safe-b)); transform: translateX(-50%); max-width: 92vw; background: #1c2433; color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 50; font-size: 15px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+.toast { position: fixed; pointer-events: none; left: 50%; bottom: calc(84px + var(--safe-b)); transform: translateX(-50%); max-width: 92vw; background: #1c2433; color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 50; font-size: 15px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
 @media (min-width: 640px) {
   .subjects { grid-template-columns: 1fr; }
 }
@@ -267,8 +268,8 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .essay-row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; color: inherit; }
 .essay-row span:first-child { flex: 1; line-height: 1.55; }
 .essay-row span:last-child { white-space: nowrap; }
-.essay-prompt { font-size: 17px; line-height: 1.75; margin: 10px 0; }
-.essay h3 { font-size: 16px; margin: 14px 0 6px; color: var(--title); }
+.essay-prompt { font-size: calc(17px * var(--fs)); line-height: 1.75; margin: 10px 0; }
+.essay h3 { font-size: calc(16px * var(--fs)); margin: 14px 0 6px; color: var(--title); }
 .essay-draft { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.6; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, #fff); color: inherit; resize: vertical; }
 .essay-sec { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; }
 .essay-sec > summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: var(--title); }
@@ -355,20 +356,20 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .cheat { margin: 0; }
 .cheat-row { padding: 10px 0; border-top: 1px solid var(--line); }
 .cheat-row:first-child { border-top: 0; padding-top: 2px; }
-.cheat dt { font-size: 15px; color: var(--muted); }
+.cheat dt { font-size: calc(15px * var(--fs)); color: var(--muted); }
 .cheat dd { margin: 4px 0 0; }
-.cheat-val { font-size: 18px; color: var(--title); }
-.cheat-detail { display: block; font-size: 14.5px; margin-top: 2px; }
+.cheat-val { font-size: calc(18px * var(--fs)); color: var(--title); }
+.cheat-detail { display: block; font-size: calc(14.5px * var(--fs)); margin-top: 2px; }
 .cheat-links { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13.5px; margin-top: 4px; }
 .cheat-links a:last-child { margin-left: auto; font-weight: 600; }
 /* 閃卡 */
 .flash { background: var(--card); border: 1.5px solid var(--gold); border-radius: 18px; padding: 22px 18px; min-height: 240px; margin: 10px 0 14px; display: flex; flex-direction: column; justify-content: center; text-align: center; cursor: pointer; touch-action: pan-y; box-shadow: 0 2px 10px rgba(19,41,75,.08); }
 .flash.flipped { cursor: default; border-color: var(--navy-3); }
 .flash-tag { font-size: 12.5px; color: var(--gold-text); margin: 0 0 8px; }
-.flash-front { font-size: 19px; font-weight: 600; line-height: 1.55; margin: 0; }
+.flash-front { font-size: calc(19px * var(--fs)); font-weight: 600; line-height: 1.55; margin: 0; }
 .flash-hint { color: var(--muted); font-size: 14px; margin: 16px 0 0; }
 .flash-back { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
-.flash-back .cheat-val { font-size: 22px; display: block; }
+.flash-back .cheat-val { font-size: calc(22px * var(--fs)); display: block; }
 .flash-actions { display: flex; gap: 10px; }
 .flash-actions .btn { flex: 1; margin-top: 0; }
 /* 錯題原因 */
@@ -384,3 +385,24 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .slow-list { padding-left: 1.4em; margin: 4px 0 8px; }
 .slow-list li { margin: 4px 0; }
 .slow-list li b { margin: 0 6px; }
+
+/* 字體大小：小／中／大（由 html[data-font] 設定） */
+:root[data-font="s"] { --fs: .9; }
+:root[data-font="l"] { --fs: 1.18; }
+.fs-btn { font: inherit; font-weight: 700; font-size: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--title); border-radius: 8px; padding: 2px 8px; min-height: 32px; cursor: pointer; }
+.pace-line { margin: 2px 0 6px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pace-line.ng { color: var(--ng); font-weight: 600; }
+.pace-line.ok { color: var(--ok); }
+/* 考前總複習 */
+.cram-tbl { table-layout: fixed; }
+.cram-tbl td { overflow-wrap: anywhere; vertical-align: top; }
+.cram-tbl td:first-child { color: var(--muted); width: 58%; }
+.cram-list { padding-left: 1.4em; margin: 0 0 8px; }
+.cram-list li { margin: 10px 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.cram-q { margin: 0 0 4px; font-weight: 500; }
+@media print {
+  .topbar, .tabbar, .crumb, .update-banner, .btn, .offline { display: none !important; }
+  body { padding: 0; background: #fff; color: #000; }
+  .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+  .cram details { display: none; }
+}

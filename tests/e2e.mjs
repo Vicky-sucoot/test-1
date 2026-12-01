@@ -666,6 +666,75 @@ await check('模擬考時間分析：記錄每題作答時間，成績頁顯示�
   assert(/[1-9]/.test(avg), `平均每題時間應大於 0：${avg}`);
 });
 
+await check('考前一頁總複習：列出最常錯題目、未記牢數字、規則與重點，可一鍵練習', async () => {
+  const qid = await page.evaluate(async () => {
+    const { S, db } = window.__finQuiz; const q = [...S.q.values()].find((x) => x.subject === 'ethics' && x.sourceType === 'original' && !S.stats.get(x.id));
+    const st = { qid: q.id, subject: 'ethics', part: q.part, chapter: q.chapter, attempts: 6, correct: 1, wrongCount: 9, inWrong: true };
+    S.stats.set(q.id, st); await db.put('qstats', st); return q.id;
+  });
+  await nav('#/subject/ethics');
+  await page.waitForSelector('[data-testid="cram-entry"]');
+  await page.click('[data-testid="cram-entry"]');
+  await page.waitForSelector('[data-testid="cram-wrong"]');
+  assert((await page.textContent('[data-testid="cram-rules"]')).includes('70'), '缺少考試規則');
+  assert(await page.locator('[data-testid="cram-cheat"] tr').count() >= 1, '缺少未記牢的數字');
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '總複習頁不應出現橫向捲動');
+  const first = await page.textContent('[data-testid="cram-item"] >> nth=0');
+  assert(first.includes('答錯 9 次'), `最常錯的題目應排第一：${first.slice(0, 80)}`);
+  await page.click('[data-testid="cram-practice"]');
+  await page.waitForFunction(() => location.hash.startsWith('#/practice'));
+  await page.waitForSelector('article.question');
+  assert(await page.evaluate((id) => document.querySelector('article.question').dataset.qid === id, qid), '總複習練習第一題應為最常錯題目');
+});
+
+await check('模擬考配速提示：顯示進度與每題可用時間、落後時警示、可在題庫頁關閉', async () => {
+  await page.goto(BASE + '#/exam-intro/trust');
+  await page.waitForSelector('[data-testid="start-mock"]');
+  await page.click('[data-testid="start-mock"]');
+  await page.waitForSelector('[data-testid="pace"]');
+  await page.waitForFunction(() => document.querySelector('[data-testid="pace"]').textContent.includes('進度正常'));
+  assert((await page.textContent('[data-testid="pace"]')).includes('剩 50 題'), '配速提示題數不符');
+  const sid = await page.evaluate(() => location.hash.split('/').pop());
+  await page.evaluate(async (id) => {
+    const { db } = window.__finQuiz; const s = await db.get('sessions', id); const sec = s.sections[s.cur];
+    sec.startedAt -= 20 * 60e3; sec.deadline -= 20 * 60e3; await db.put('sessions', s);
+  }, sid);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('[data-testid="pace"]')?.textContent.includes('落後'));
+  assert(await page.locator('[data-testid="pace"].ng').count() === 1, '落後時應以警示樣式顯示');
+  await nav('#/bank');
+  await page.waitForSelector('[data-testid="pace-toggle"]');
+  await page.uncheck('[data-testid="pace-toggle"]');
+  await page.waitForFunction(() => window.__finQuiz.S.settings.pacing === false);
+  await page.goto(BASE + '#/exam/' + sid);
+  await page.waitForSelector('[data-testid="countdown"]');
+  assert(await page.locator('[data-testid="pace"]').count() === 0, '關閉後不應顯示配速提示');
+  await nav('#/bank');
+  await page.check('[data-testid="pace-toggle"]');
+  await page.waitForFunction(() => window.__finQuiz.S.settings.pacing === true);
+});
+
+await check('字體大小：題庫頁切換小中大、練習頁 Aa 循環切換、重新開啟保留', async () => {
+  await nav('#/bank');
+  await page.waitForSelector('[data-testid="font-card"]');
+  await page.click('label:has([data-testid="font-l"])');
+  await page.waitForFunction(() => document.documentElement.dataset.font === 'l');
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.font === 'l');
+  await nav('#/subject/ethics');
+  await page.waitForSelector('[data-testid="start-practice"]');
+  await page.click('[data-testid="start-practice"]');
+  await page.waitForSelector('.stem');
+  const big = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.stem')).fontSize));
+  assert(big > 20, `大字體題幹字級應大於 20px：${big}`);
+  await page.click('[data-testid="fs-cycle"]');
+  await page.waitForFunction(() => document.documentElement.dataset.font === 's');
+  const small = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.stem')).fontSize));
+  assert(small < 18, `小字體題幹字級應小於 18px：${small}`);
+  await page.click('[data-testid="fs-cycle"]');
+  await page.waitForFunction(() => !document.documentElement.dataset.font);
+});
+
 await check('考試要點與報名注意事項：首頁入口在選項前、三科切換、內容與官方來源', async () => {
   await nav('#/');
   await page.waitForSelector('[data-testid="guide-entry"]');

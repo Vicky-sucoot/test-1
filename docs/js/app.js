@@ -205,6 +205,7 @@ const routes = [
   [/^#\/guide(?:\/(\w+))?$/, (m) => renderGuide(m[1])],
   [/^#\/sprint\/(\w+)$/, (m) => startSprint(m[1])],
   [/^#\/cheat\/(\w+)$/, (m) => renderCheat(m[1])],
+  [/^#\/cram\/(\w+)$/, (m) => renderCram(m[1])],
   [/^#\/flash\/(\w+)$/, (m) => renderFlash(m[1])],
   [/^#\/bank$/, renderBank],
   [/^#\/install$/, renderInstall],
@@ -373,6 +374,7 @@ async function renderSubject(id) {
     ${weakCardHtml(id)}
     ${sprintCardHtml(id)}
     ${cheatCardHtml(id)}
+    <a class="card guide-entry" href="#/cram/${id}" data-testid="cram-entry"><span class="qb-icon" aria-hidden="true">📄</span><span><b>考前一頁總複習</b><small>最常錯的 20 題、還沒記牢的數字、主要錯因，考前看一遍</small></span><span class="chev" aria-hidden="true">›</span></a>
 
     <section class="card">
       <h2>分類練習</h2>
@@ -538,7 +540,7 @@ async function renderPractice(sid) {
   const fav = S.favs.has(q.id);
   const draw = () => {
     view().innerHTML = `
-      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'review' ? '間隔複習・' : s.mode === 'sprint' ? '考前衝刺・' : s.mode === 'similar' ? '相似題・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
+      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'review' ? '間隔複習・' : s.mode === 'sprint' ? '考前衝刺・' : s.mode === 'similar' ? '相似題・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題 <button type="button" class="fs-btn" data-fs-cycle title="切換字體大小" aria-label="切換字體大小（目前${FONT_SIZES[getFontSize()]}）" data-testid="fs-cycle">Aa</button></span></div>
       <div class="progress thin"><span style="width:${pct(s.index + (revealed ? 1 : 0), s.qids.length)}%"></span></div>
       <article class="question card" data-qid="${q.id}">
         ${qHeader(q)}
@@ -799,6 +801,7 @@ async function renderExam(sid) {
         <button class="btn small gold" data-act="submit-exam" data-testid="submit-exam">交卷</button>
       </div>
       <div class="exam-sub"><button class="link" data-act="grid" data-testid="grid-toggle">題號 ${idx + 1} / ${sec.qids.length} ▾</button><span>已答 ${answered}・標記 ${sec.qids.filter((x) => s.flags[x]).length}</span></div>
+      ${sec.deadline && S.settings.pacing !== false ? '<p class="pace-line" data-testid="pace" aria-live="off"></p>' : ''}
       ${gridOpen ? `<div class="grid" data-testid="grid"><p class="legend small"><span class="g ans">✓ 已作答</span><span class="g flag">⚑ 標記</span><span class="g">○ 未作答</span></p>
         <div class="grid-nums">${sec.qids.map((x, i) => `<button class="g ${s.answers[x] !== undefined ? 'ans' : ''} ${s.flags[x] ? 'flag' : ''} ${i === idx ? 'cur' : ''}" data-act="jump" data-i="${i}" aria-label="第${i + 1}題 ${s.answers[x] !== undefined ? '已作答' : '未作答'}${s.flags[x] ? ' 已標記' : ''}">${s.flags[x] ? '⚑' : s.answers[x] !== undefined ? '✓' : '○'}${i + 1}</button>`).join('')}</div></div>` : ''}
       <article class="question card" data-qid="${q.id}">
@@ -819,6 +822,8 @@ async function renderExam(sid) {
     if (sec.deadline) {
       const left = (sec.deadline - now()) / 1000;
       el.textContent = fmtClock(left);
+      const pe = document.querySelector('[data-pace]') || document.querySelector('[data-testid="pace"]');
+      if (pe) { const p = paceInfo(s, sec); pe.textContent = p.text; pe.className = `pace-line ${p.cls}`; }
       el.parentElement.classList.toggle('urgent', left <= 300);
       if (left <= 0) { clearInterval(S.timer); S.timer = null; spend(); S.onLeave = null; document.removeEventListener('visibilitychange', onVis); submitSection(s, true).then(() => { toast('時間到，已自動交卷', 3500); renderExam(sid); }); }
     } else el.textContent = fmtClock((now() - sec.startedAt) / 1000);
@@ -1268,6 +1273,7 @@ function sprintCardHtml(id) {
       <ul class="small sprint-facts"><li>尚未練過 ${p.unseen} 題、錯題本 ${p.wrong} 題、今日到期複習 ${p.due} 題</li>
       <li>建議每天練 <b data-testid="sprint-perday">${p.perDay}</b> 題，今天本科已練 ${p.todayDone} 題</li></ul>
       <a class="btn primary big" href="#/sprint/${id}" data-testid="start-sprint">開始今日衝刺（${n} 題）</a>
+      <a class="btn big" href="#/cram/${id}" data-testid="cram-entry-sprint">📄 考前一頁總複習</a>
       ${p.left <= 7 ? `<p class="small">考前一週，建議至少做一次 <a href="#/exam-intro/${id}">正式模擬考</a>，熟悉時間分配。</p>` : ''}`;
   }
   return `<section class="card sprint-card" data-testid="sprint-card"><h2>📅 考前衝刺</h2>
@@ -1458,6 +1464,22 @@ function reasonAdvice(k) {
   return { concept: '回到章節詳解與教材觀念，再做同章節練習。', number: '用「數字與期限速記」與閃卡加強記憶。', misread: '作答時圈出「不」「錯誤」「何者非」等否定字眼。', careless: '送出前再看一次選項，模擬考時留時間檢查。' }[k] || '';
 }
 
+// ---------- 模擬考配速 ----------
+/** 依已用時間與已答題數，判斷是否落後建議配速（每題時間 = 該節時間 ÷ 題數） */
+function paceInfo(s, sec) {
+  const n = sec.qids.length; const per = sec.durationSec / n;
+  const elapsed = Math.max(0, (now() - sec.startedAt) / 1000);
+  const answered = sec.qids.filter((x) => s.answers[x] !== undefined).length;
+  const left = Math.max(0, (sec.deadline - now()) / 1000); const remainQ = n - answered;
+  if (!remainQ) return { cls: 'ok', text: '✓ 已全部作答，可檢查標記題後交卷' };
+  const lag = elapsed - answered * per; // 正值 = 落後
+  const perLeft = left / remainQ;
+  const tail = `剩 ${remainQ} 題，平均每題可用 ${fmtSec(perLeft)}`;
+  if (lag > 60) return { cls: 'ng', lag, text: `⚠ 落後約 ${Math.ceil(lag / 60)} 分鐘・${tail}` };
+  if (lag < -60) return { cls: 'ok', lag, text: `超前約 ${Math.floor(-lag / 60)} 分鐘・${tail}` };
+  return { cls: '', lag, text: `進度正常・${tail}` };
+}
+
 // ---------- 模擬考時間分析 ----------
 function fmtSec(sec) { sec = Math.round(sec); return sec >= 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`; }
 function timeAnalysisHtml(s) {
@@ -1527,6 +1549,64 @@ document.addEventListener('click', async (e) => {
   go(`#/practice/${ss.id}`);
 });
 
+// ---------- 字體大小 ----------
+const FONT_SIZES = { s: '小', m: '中', l: '大' };
+function getFontSize() { try { const f = localStorage.getItem('fontSize'); return f === 's' || f === 'l' ? f : 'm'; } catch { return 'm'; } }
+function applyFontSize(f) {
+  try { if (f === 'm') localStorage.removeItem('fontSize'); else localStorage.setItem('fontSize', f); } catch { /* 無法儲存時僅套用本次 */ }
+  if (f === 'm') delete document.documentElement.dataset.font; else document.documentElement.dataset.font = f;
+}
+document.addEventListener('change', async (e) => {
+  if (e.target?.name === 'fontSize') { applyFontSize(e.target.value); toast(`字體大小：${FONT_SIZES[e.target.value]}`); }
+  else if (e.target?.name === 'pacing') { S.settings.pacing = e.target.checked; await db.kvSet('settings', S.settings); toast(e.target.checked ? '已開啟配速提示' : '已關閉配速提示'); }
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-fs-cycle]'); if (!b) return;
+  const order = ['s', 'm', 'l']; const next = order[(order.indexOf(getFontSize()) + 1) % 3];
+  applyFontSize(next); b.setAttribute('aria-label', `切換字體大小（目前${FONT_SIZES[next]}）`); toast(`字體大小：${FONT_SIZES[next]}`);
+});
+
+// ---------- 考前一頁總複習 ----------
+function cramWrongQs(sid, n = 20) {
+  return [...S.q.values()].filter((q) => q.subject === sid && q.status !== 'pending' && versionApplies(q) && (S.stats.get(q.id)?.wrongCount || 0) > 0)
+    .sort((a, b) => { const x = S.stats.get(a.id); const y = S.stats.get(b.id); return (y.inWrong - x.inWrong) || (y.wrongCount - x.wrongCount) || ((x.correct / x.attempts) - (y.correct / y.attempts)); })
+    .slice(0, n);
+}
+async function renderCram(sid) {
+  const subj = subjectOf(sid); if (!subj) return go('#/');
+  await loadCheats();
+  setTitle('考前一頁總複習');
+  const wrong = cramWrongQs(sid);
+  const rows = cheatRows(sid).filter((r) => !(S.flash[r.id]?.stage >= 3));
+  const weak = weakChapters(sid);
+  const rs = reasonStats(sid);
+  const plan = sprintPlan(sid);
+  const ex = subj.exam;
+  view().innerHTML = `<div class="crumb"><a href="#/">首頁</a> › <a href="#/subject/${sid}">${esc(subj.short)}</a> › 考前總複習</div>
+    <h1 class="page-title">📄 ${esc(subj.short)} 考前一頁總複習</h1>
+    <p class="small muted">依你的作答紀錄、錯題原因與閃卡進度自動整理${plan && plan.left >= 0 ? `・距離考試 <b>${plan.left}</b> 天` : ''}。也可以用瀏覽器「列印」存成 PDF。</p>
+    <section class="card cram" data-testid="cram-rules"><h2>考試規則</h2><ul class="small">${(ex?.ruleText || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>
+    <section class="card cram" data-testid="cram-focus"><h2>重點提醒</h2>
+      ${weak.length ? `<p class="small"><b>最弱章節：</b>${weak.map((w) => `${esc(w.chapter)}（${w.acc}%）`).join('、')}</p>` : '<p class="small muted">各章節作答次數還不夠，暫時無法判斷弱點章節。</p>'}
+      ${rs.tagged ? `<p class="small"><b>主要錯因：</b>${WRONG_REASONS[rs.top]}（${rs.c[rs.top]} 題）。${esc(reasonAdvice(rs.top))}</p>` : ''}
+    </section>
+    <section class="card cram" data-testid="cram-cheat"><h2>還沒記牢的數字（${rows.length} 項）</h2>
+      ${rows.length ? `<table class="tbl small cram-tbl"><tbody>${rows.map((r) => `<tr><td>${esc(r.front)}</td><td><b>${esc(r.value)}</b></td></tr>`).join('')}</tbody></table>
+        <a class="btn small" href="#/flash/${sid}">用閃卡複習 ›</a>` : '<p class="small">速記表的數字都已用閃卡連續記得 3 次以上 👍</p>'}
+    </section>
+    <section class="card cram" data-testid="cram-wrong"><h2>最常錯的題目（${wrong.length} 題）</h2>
+      ${wrong.length ? `<ol class="cram-list">${wrong.map((q) => { const st = S.stats.get(q.id); return `<li data-testid="cram-item"><p class="cram-q">${esc(q.stem)}</p>
+        <p class="small"><b class="ok">正解：${esc(answerText(q))} ${esc(q.options[q.answer] ?? '')}</b>　<span class="muted">答錯 ${st.wrongCount} 次${st.wrongReason ? `・${WRONG_REASONS[st.wrongReason]}` : ''}${st.inWrong ? '・在錯題本' : ''}</span></p>
+        ${q.explanation ? `<details class="small"><summary>看詳解</summary><p>${esc(q.explanation)}</p></details>` : ''}</li>`; }).join('')}</ol>
+        <button class="btn primary big" data-act="cram-practice" data-testid="cram-practice">練這 ${wrong.length} 題</button>` : '<p class="small muted">還沒有答錯過的題目。</p>'}
+    </section>`;
+  view().onclick = async (e) => {
+    if (!e.target.closest('[data-act="cram-practice"]')) return;
+    const ss = await startPractice(sid, 'wrong', wrong.map((q) => q.id), `${subj.short}｜考前總複習`);
+    go(`#/practice/${ss.id}`);
+  };
+}
+
 // ---------- 外觀（深色模式） ----------
 function getTheme() { try { const t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } }
 function applyTheme(t) {
@@ -1558,6 +1638,13 @@ async function renderBank() {
     <section class="card" data-testid="theme-card"><h2>外觀</h2>
       <fieldset class="seg" aria-label="外觀">${[['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, t]) => `<label><input type="radio" name="theme" value="${v}" ${getTheme() === v ? 'checked' : ''} data-testid="theme-${v}"><span>${t}</span></label>`).join('')}</fieldset>
       <p class="small muted">深色模式晚上刷題比較不刺眼；選「跟隨系統」會依手機的深色模式設定自動切換。</p>
+    </section>
+    <section class="card" data-testid="font-card"><h2>字體大小</h2>
+      <fieldset class="seg" aria-label="字體大小">${Object.entries(FONT_SIZES).map(([v, t]) => `<label><input type="radio" name="fontSize" value="${v}" ${getFontSize() === v ? 'checked' : ''} data-testid="font-${v}"><span>${t}</span></label>`).join('')}</fieldset>
+      <p class="small muted">調整題目、選項、詳解、速記表與閃卡的字級；練習時也可按題號旁的「Aa」切換。</p>
+    </section>
+    <section class="card" data-testid="pace-card"><h2>模擬考配速提示</h2>
+      <label class="check"><input type="checkbox" name="pacing" ${S.settings.pacing !== false ? 'checked' : ''} data-testid="pace-toggle"> 模擬考時依剩餘時間與題數提示「進度正常／落後幾分鐘」</label>
     </section>
     <section class="card" data-testid="goal-card"><h2>每日目標</h2>
       <fieldset class="seg" aria-label="每日目標題數">${GOAL_CHOICES.map((n) => `<label><input type="radio" name="dailyGoal" value="${n}" ${dailyGoal() === n ? 'checked' : ''} data-testid="goal-${n}"><span>${n} 題</span></label>`).join('')}</fieldset>
