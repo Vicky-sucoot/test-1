@@ -1,7 +1,7 @@
 {
   "format": "fin-quiz-catalog/v1",
   "appName": "金融證照刷題站",
-  "dataVersion": "2026.11.30-11",
+  "dataVersion": "2026.12.01-1",
   "checkedDate": "2026-11-27",
   "subjects": [
     {
@@ -155,7 +155,8 @@
           }
         ],
         "checkedDate": "2026-11-30"
-      }
+      },
+      "originalTarget": 304
     },
     {
       "id": "trust",
@@ -325,7 +326,8 @@
           }
         ],
         "checkedDate": "2026-11-30"
-      }
+      },
+      "originalTarget": 302
     },
     {
       "id": "life",

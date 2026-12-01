@@ -211,6 +211,7 @@ const routes = [
 ];
 async function route() {
   clearInterval(S.timer); S.timer = null;
+  if (S.onLeave) { const f = S.onLeave; S.onLeave = null; try { await f(); } catch (e) { console.warn(e); } }
   const h = location.hash || '#/';
   for (const [re, fn] of routes) {
     const m = h.match(re);
@@ -503,6 +504,7 @@ function explainHtml(q, chosen) {
     ${q.explanation ? `<h4>詳解 ${label ? `<span class="label">${esc(label)}</span>` : ''}</h4><p>${esc(q.explanation)}</p>` : '<p class="muted">此題未提供詳解。</p>'}
     ${q.trap ? `<h4>最容易誤選</h4><p>${esc(q.trap)}</p>` : ''}
     ${currentRuleHtml(q)}${legalHtml(q)}${officialMetaHtml(q)}
+    ${chosen !== undefined && chosen !== null && !correct && location.hash.startsWith('#/practice') ? similarHtml(q) : ''}
   </div>`;
 }
 function optionsHtml(q, { chosen, revealed, name }) {
@@ -536,7 +538,7 @@ async function renderPractice(sid) {
   const fav = S.favs.has(q.id);
   const draw = () => {
     view().innerHTML = `
-      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'review' ? '間隔複習・' : s.mode === 'sprint' ? '考前衝刺・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
+      <div class="practice-top"><a href="#/subject/${s.subject}" class="link">‹ ${esc(subjectOf(s.subject).short)}</a><span>${s.mode === 'wrong' ? '錯題重練・' : s.mode === 'review' ? '間隔複習・' : s.mode === 'sprint' ? '考前衝刺・' : s.mode === 'similar' ? '相似題・' : s.mode === 'fav' ? '收藏練習・' : ''}第 <b data-testid="q-index">${s.index + 1}</b> / ${s.qids.length} 題</span></div>
       <div class="progress thin"><span style="width:${pct(s.index + (revealed ? 1 : 0), s.qids.length)}%"></span></div>
       <article class="question card" data-qid="${q.id}">
         ${qHeader(q)}
@@ -775,6 +777,17 @@ async function renderExam(sid) {
   if (sec.deadline && now() >= sec.deadline) { await submitSection(s, true); toast('時間到，已自動交卷'); return renderExam(sid); }
   let idx = s.pos[s.cur] || 0;
   let gridOpen = false;
+  // 每題作答時間：題目顯示期間累計到 s.qTime（毫秒）；單次最多計 15 分鐘，避免裝置休眠時誤計
+  s.qTime = s.qTime || {};
+  let shownAt = now();
+  const spend = () => {
+    const qid = sec.qids[idx]; const d = Math.min(now() - shownAt, 15 * 60e3);
+    if (qid && d > 0 && !document.hidden) s.qTime[qid] = (s.qTime[qid] || 0) + d;
+    shownAt = now();
+  };
+  const onVis = () => { if (document.hidden) { spend(); s.pos[s.cur] = idx; db.put('sessions', s); } else shownAt = now(); };
+  document.addEventListener('visibilitychange', onVis);
+  S.onLeave = async () => { document.removeEventListener('visibilitychange', onVis); spend(); s.pos[s.cur] = idx; await db.put('sessions', s); };
   const draw = () => {
     const q = S.q.get(sec.qids[idx]);
     const chosen = s.answers[q.id];
@@ -807,7 +820,7 @@ async function renderExam(sid) {
       const left = (sec.deadline - now()) / 1000;
       el.textContent = fmtClock(left);
       el.parentElement.classList.toggle('urgent', left <= 300);
-      if (left <= 0) { clearInterval(S.timer); S.timer = null; submitSection(s, true).then(() => { toast('時間到，已自動交卷', 3500); renderExam(sid); }); }
+      if (left <= 0) { clearInterval(S.timer); S.timer = null; spend(); S.onLeave = null; document.removeEventListener('visibilitychange', onVis); submitSection(s, true).then(() => { toast('時間到，已自動交卷', 3500); renderExam(sid); }); }
     } else el.textContent = fmtClock((now() - sec.startedAt) / 1000);
   };
   const save = () => { s.pos[s.cur] = idx; return db.put('sessions', s); };
@@ -817,18 +830,19 @@ async function renderExam(sid) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
     const qid = sec.qids[idx];
-    if (act === 'ans') { s.answers[qid] = Number(b.dataset.i); await save(); draw(); }
-    else if (act === 'next' && idx < sec.qids.length - 1) { idx++; await save(); draw(); window.scrollTo(0, 0); }
-    else if (act === 'prev' && idx > 0) { idx--; await save(); draw(); window.scrollTo(0, 0); }
+    if (act === 'ans') { spend(); s.answers[qid] = Number(b.dataset.i); await save(); draw(); }
+    else if (act === 'next' && idx < sec.qids.length - 1) { spend(); idx++; await save(); draw(); window.scrollTo(0, 0); }
+    else if (act === 'prev' && idx > 0) { spend(); idx--; await save(); draw(); window.scrollTo(0, 0); }
     else if (act === 'flag') { if (s.flags[qid]) delete s.flags[qid]; else s.flags[qid] = true; await save(); draw(); }
     else if (act === 'grid') { gridOpen = !gridOpen; draw(); }
-    else if (act === 'jump') { idx = Number(b.dataset.i); gridOpen = false; await save(); draw(); window.scrollTo(0, 0); }
+    else if (act === 'jump') { spend(); idx = Number(b.dataset.i); gridOpen = false; await save(); draw(); window.scrollTo(0, 0); }
     else if (act === 'submit-exam') {
       const un = sec.qids.filter((x) => s.answers[x] === undefined).length;
       const fl = sec.qids.filter((x) => s.flags[x]).length;
       const last = s.cur >= s.sections.length - 1;
       if (!confirm(`確定要交卷嗎？\n${un ? `尚有 ${un} 題未作答。` : '已全部作答。'}${fl ? `\n有 ${fl} 題標記。` : ''}${last ? '' : '\n交卷後將進入下一節。'}`)) return;
       clearInterval(S.timer); S.timer = null;
+      spend(); S.onLeave = null; document.removeEventListener('visibilitychange', onVis);
       await submitSection(s, false);
       renderExam(sid);
     }
@@ -847,7 +861,7 @@ async function renderResult(sid) {
     qids = s.qids.filter((x) => s.answers[x]);
     const correct = qids.filter((x) => s.answers[x].correct).length;
     head = `<div class="score-big"><b data-testid="accuracy">${pct(correct, qids.length)}%</b><small>正確率</small></div>
-      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'sprint' ? '考前衝刺' : s.mode === 'fav' ? '收藏' : s.mode === 'weak' ? '弱點練習' : s.mode === 'search' ? '搜尋結果' : '分類練習'}</b><small>模式</small></div></div>
+      <div class="stat-row"><div><b>${correct}/${qids.length}</b><small>答對題數</small></div><div><b>${fmtDur(s.elapsedMs / 1000)}</b><small>作答用時</small></div><div><b>${s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'sprint' ? '考前衝刺' : s.mode === 'similar' ? '相似題' : s.mode === 'fav' ? '收藏' : s.mode === 'weak' ? '弱點練習' : s.mode === 'search' ? '搜尋結果' : '分類練習'}</b><small>模式</small></div></div>
       ${s.mode === 'wrong' ? `<p class="notice ok">本次移出錯題本 ${qids.filter((x) => s.answers[x].removed).length} 題（已排入 1 天後複習），仍待重練 ${wrongList(s.subject).length} 題。</p>` : ''}
       ${s.mode === 'review' ? `<p class="notice ok" data-testid="review-result">複習答對 ${correct} 題，已排入下一次複習或完成記憶；答錯的題目已加回錯題本。</p>` : ''}`;
     rows = qids.map((x) => ({ q: S.q.get(x), chosen: s.answers[x].chosen }));
@@ -875,6 +889,7 @@ async function renderResult(sid) {
     <h1 class="page-title">${esc(s.title)}</h1>
     <p class="muted small">${fmtDate(s.createdAt)} 開始・${fmtDate(s.finishedAt)} 完成</p>
     <section class="card result-head">${head}</section>
+    ${s.kind !== 'practice' ? timeAnalysisHtml(s) : ''}
     <section class="card"><h2>各章節表現</h2><table class="tbl"><thead><tr><th>章節</th><th>答對</th><th>正確率</th></tr></thead><tbody>
       ${Object.entries(chap).sort((a, b) => pct(a[1].c, a[1].t) - pct(b[1].c, b[1].t)).map(([k, v]) => `<tr><td>${esc(k)}${pct(v.c, v.t) < 70 ? `<br><a class="small" href="#/weak/${s.subject}/${encodeURIComponent(k)}" data-testid="result-weak">練習這章 ›</a>` : ''}</td><td>${v.c}/${v.t}</td><td class="${pct(v.c, v.t) >= 70 ? 'ok' : 'ng'}">${pct(v.c, v.t)}%</td></tr>`).join('')}</tbody></table></section>
     <section class="card"><h2>作答紀錄與詳解</h2>
@@ -1128,7 +1143,7 @@ async function renderFav(subjectId) {
 async function renderRecords() {
   setTitle('紀錄');
   const all = (await db.getAll('sessions')).sort((a, b) => b.createdAt - a.createdAt);
-  const kindName = (s) => (s.kind === 'practice' ? (s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'sprint' ? '考前衝刺' : s.mode === 'fav' ? '收藏練習' : '分類練習') : s.kind === 'short' ? '短測驗' : s.partial ? '單節模擬' : '正式模擬考');
+  const kindName = (s) => (s.kind === 'practice' ? (s.mode === 'wrong' ? '錯題重練' : s.mode === 'review' ? '間隔複習' : s.mode === 'sprint' ? '考前衝刺' : s.mode === 'similar' ? '相似題練習' : s.mode === 'fav' ? '收藏練習' : '分類練習') : s.kind === 'short' ? '短測驗' : s.partial ? '單節模擬' : '正式模擬考');
   const summary = (s) => {
     if (s.status !== 'done') return `<span class="tag">進行中</span> ${esc(sessionProgress(s))}`;
     if (s.kind === 'practice') { const a = Object.values(s.answers); return `正確率 ${pct(a.filter((x) => x.correct).length, a.length)}%（${a.filter((x) => x.correct).length}/${a.length}）`; }
@@ -1442,6 +1457,75 @@ function reasonStats(sid) {
 function reasonAdvice(k) {
   return { concept: '回到章節詳解與教材觀念，再做同章節練習。', number: '用「數字與期限速記」與閃卡加強記憶。', misread: '作答時圈出「不」「錯誤」「何者非」等否定字眼。', careless: '送出前再看一次選項，模擬考時留時間檢查。' }[k] || '';
 }
+
+// ---------- 模擬考時間分析 ----------
+function fmtSec(sec) { sec = Math.round(sec); return sec >= 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`; }
+function timeAnalysisHtml(s) {
+  const qt = s.qTime || {};
+  if (!Object.keys(qt).length) return '';
+  const secRows = s.sections.map((sec, si) => {
+    const r = s.result.sections[si];
+    const pace = sec.durationSec ? sec.durationSec / sec.qids.length : null; // 建議每題秒數
+    const answered = sec.qids.filter((x) => s.answers[x] !== undefined && s.answers[x] !== null);
+    const spent = sec.qids.reduce((a, x) => a + (qt[x] || 0), 0) / 1000;
+    const avg = answered.length ? sec.qids.filter((x) => qt[x]).reduce((a, x) => a + qt[x], 0) / 1000 / Math.max(1, sec.qids.filter((x) => qt[x]).length) : 0;
+    const unanswered = sec.qids.length - answered.length;
+    const slowCut = pace ? pace * 2 : null;
+    const slow = slowCut ? sec.qids.filter((x) => (qt[x] || 0) / 1000 > slowCut) : [];
+    let verdict = '';
+    if (pace) {
+      const usedRatio = r.usedSec / sec.durationSec;
+      if (r.auto && unanswered) verdict = `時間不夠：時間到時還有 ${unanswered} 題沒作答。建議每題控制在 ${fmtSec(pace)} 內，卡住的題目先標記跳過。`;
+      else if (avg > pace * 1.15) verdict = `作答偏慢：平均每題 ${fmtSec(avg)}，超過建議的 ${fmtSec(pace)}。`;
+      else if (usedRatio < 0.5) verdict = `作答很快：只用了 ${Math.round(usedRatio * 100)}% 的時間，可以多留時間檢查標記題與否定敘述。`;
+      else verdict = '時間分配合宜。';
+    }
+    return { sec, r, pace, avg, spent, unanswered, slow, verdict };
+  });
+  const all = s.sections.flatMap((sec) => sec.qids.map((x) => ({ x, sec }))).filter((o) => qt[o.x]);
+  const top = all.sort((a, b) => qt[b.x] - qt[a.x]).slice(0, 5);
+  const idxOf = (x) => s.sections.flatMap((sec) => sec.qids).indexOf(x) + 1;
+  const slowWrong = all.filter((o) => { const q = S.q.get(o.x); const pace = o.sec.durationSec ? o.sec.durationSec / o.sec.qids.length : null; return q && pace && qt[o.x] / 1000 > pace * 2 && !isRight(q, s.answers[o.x]); });
+  return `<section class="card" data-testid="time-analysis"><h2>⏱ 時間分配分析</h2>
+    <table class="tbl small"><thead><tr><th>節次</th><th>平均每題</th><th>建議每題</th><th>超時題</th></tr></thead><tbody>
+    ${secRows.map((x) => `<tr><td>${esc(x.sec.name)}</td><td data-testid="avg-sec">${fmtSec(x.avg)}</td><td>${x.pace ? fmtSec(x.pace) : '—'}</td><td>${x.slow.length} 題</td></tr>`).join('')}</tbody></table>
+    ${secRows.map((x) => (x.verdict ? `<p class="small" data-testid="time-verdict"><b>${esc(x.sec.name)}：</b>${esc(x.verdict)}</p>` : '')).join('')}
+    ${top.length ? `<h4>最花時間的題目</h4><ol class="small slow-list">${top.map((o) => { const q = S.q.get(o.x); if (!q) return ''; const st = s.answers[o.x] === undefined ? '○ 未作答' : isRight(q, s.answers[o.x]) ? '✓ 答對' : '✗ 答錯'; return `<li><span class="slow-t">第 ${idxOf(o.x)} 題・${esc(q.chapter)}</span><b>${fmtSec(qt[o.x] / 1000)}</b><small class="muted">${st}</small></li>`; }).join('')}</ol>` : ''}
+    ${slowWrong.length ? `<p class="small">有 <b>${slowWrong.length}</b> 題花了超過建議時間兩倍仍答錯，這類題目通常是觀念不熟，建議回到章節重練。</p>` : ''}
+    <p class="small muted">「建議每題」是該節時間除以題數；超時題是花了超過建議時間兩倍的題目。</p>
+  </section>`;
+}
+
+// ---------- 相似題推薦 ----------
+function similarQs(q, n = 3) {
+  const laws = new Set((q.legalBasis || []).map((l) => (l.law && l.article ? `${l.law}|${l.article}` : l.text)));
+  const scored = [];
+  for (const x of S.q.values()) {
+    if (x.id === q.id || x.subject !== q.subject || x.status === 'pending' || !versionApplies(x)) continue;
+    let sc = 0;
+    if (laws.size && (x.legalBasis || []).some((l) => laws.has(l.law && l.article ? `${l.law}|${l.article}` : l.text))) sc += 3;
+    if (x.chapter === q.chapter) sc += 2;
+    if (sc < 2) continue;
+    const st = S.stats.get(x.id);
+    if (st?.attempts && st.correct === st.attempts) sc -= 1; // 已穩定答對者往後排
+    scored.push({ x, sc: sc + Math.random() * 0.5 });
+  }
+  return scored.sort((a, b) => b.sc - a.sc).slice(0, n).map((o) => o.x);
+}
+function similarHtml(q) {
+  const list = similarQs(q);
+  if (!list.length) return '';
+  return `<div class="similar" data-testid="similar"><h4>趁熱再練相似題</h4>
+    <ul class="small">${list.map((x) => `<li>${esc(x.stem.length > 46 ? x.stem.slice(0, 46) + '…' : x.stem)}</li>`).join('')}</ul>
+    <button type="button" class="btn small" data-similar="${list.map((x) => esc(x.id)).join(',')}" data-subject="${esc(q.subject)}" data-testid="similar-start">練這 ${list.length} 題 ›</button></div>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-similar]'); if (!b) return;
+  const ids = b.dataset.similar.split(',').filter((id) => S.q.has(id));
+  if (!ids.length) return;
+  const ss = await startPractice(b.dataset.subject, 'similar', ids, `${subjectOf(b.dataset.subject).short}｜相似題練習`);
+  go(`#/practice/${ss.id}`);
+});
 
 // ---------- 外觀（深色模式） ----------
 function getTheme() { try { const t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } }

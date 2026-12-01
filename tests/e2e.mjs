@@ -632,6 +632,40 @@ await check('錯題原因：答錯時標記原因、錯題本統計與依原因�
   assert(st.reasonCounts?.number === 1, '原因次數未累計');
 });
 
+await check('相似題推薦：答錯後列出同章節或同法條題目，可一鍵練習', async () => {
+  await nav('#/subject/trust');
+  await page.waitForSelector('[data-testid="start-practice"]');
+  await page.click('[data-testid="start-practice"]');
+  await page.waitForSelector('article.question');
+  const qid = await answer(false);
+  await page.click('[data-testid="submit"]');
+  await page.waitForSelector('[data-testid="similar"]');
+  const ok = await page.evaluate((id) => {
+    const { S } = window.__finQuiz; const q = S.q.get(id);
+    const ids = document.querySelector('[data-testid="similar-start"]').dataset.similar.split(',');
+    return ids.length >= 1 && !ids.includes(id) && ids.every((x) => S.q.get(x)?.subject === q.subject);
+  }, qid);
+  assert(ok, '相似題不符（應為同科目、排除原題）');
+  await page.click('[data-testid="similar-start"]');
+  await page.waitForFunction(() => document.querySelector('.practice-top')?.textContent.includes('相似題'), null, { timeout: 8000 }).catch(() => {});
+  assert((await page.textContent('.practice-top')).includes('相似題'), '未進入相似題練習');
+});
+
+await check('模擬考時間分析：記錄每題作答時間，成績頁顯示平均、建議每題時間與最花時間的題目', async () => {
+  await page.goto(BASE + '#/exam-intro/ethics');
+  await page.waitForSelector('[data-testid="start-mock"]');
+  await page.click('[data-testid="start-mock"]');
+  await page.waitForSelector('[data-testid="countdown"]');
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(700); await examAnswer(); await examNext(); }
+  await page.click('[data-testid="submit-exam"]');
+  await page.waitForSelector('[data-testid="time-analysis"]');
+  const txt = await page.textContent('[data-testid="time-analysis"]');
+  assert(txt.includes('36 秒'), `建議每題時間應為 36 秒（60 分鐘 / 100 題）：${txt.slice(0, 120)}`);
+  assert(await page.locator('[data-testid="time-analysis"] .slow-list li').count() >= 3, '缺少最花時間的題目');
+  const avg = await page.textContent('[data-testid="avg-sec"]');
+  assert(/[1-9]/.test(avg), `平均每題時間應大於 0：${avg}`);
+});
+
 await check('考試要點與報名注意事項：首頁入口在選項前、三科切換、內容與官方來源', async () => {
   await nav('#/');
   await page.waitForSelector('[data-testid="guide-entry"]');

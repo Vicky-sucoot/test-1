@@ -375,3 +375,12 @@ body.in-exam { padding-bottom: calc(10px + var(--safe-b)); }
 .reason { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
 .chip-btn { font: inherit; font-size: 14px; padding: 6px 12px; min-height: 36px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
 .chip-btn.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+/* 相似題 */
+.similar { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+.similar h4 { margin: 0 0 4px; }
+.similar ul { margin: 0 0 8px; padding-left: 1.2em; }
+/* 時間分析 */
+.slow-list { padding-left: 1.4em; margin: 4px 0 8px; }
+.slow-list li { margin: 4px 0; }
+.slow-list li b { margin: 0 6px; }
